@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+ * Plazed theme. White is the main surface; cream and red are the only two
+ * brand colors. Ink and muted are text neutrals, not brand colors.
+ * See docs/design/theme.md before adding a color.
+ */
+@theme {
+  --color-surface: #ffffff;
+  --color-cream: #f2ece6;
+  --color-brand: #d13a1f;
+  --color-ink: #111111;
+  --color-muted: #6b6b6b;
+  --color-line: #e8e2dc;
+
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* Horizontal rails scroll by swipe; the scrollbar only adds clutter. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

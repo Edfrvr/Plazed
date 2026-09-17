@@ -1,0 +1,129 @@
+# Architecture decisions
+
+Scale target: 100M users across Ghana and West Africa. Every decision lists its good and bad sides.
+
+**How to read this:** the goal is not to build for 100M users on day one. Distributed systems for an app with no users waste months. The goal is to get the **one-way doors** right now (things that are very expensive to change once real data and links exist) and keep everything else easy to swap later. Each entry says which kind it is.
+
+- **One-way door:** hard to reverse once users, data or shared links exist.
+- **Two-way door:** can be swapped later at moderate cost.
+
+Status labels: **Decided** (in the code), **Proposed** (recommended, needs Edward's yes), **Open** (needs a choice).
+
+---
+
+## Decided
+
+### D1. Web first, native app later
+The first client is a phone-first web app. A native app (likely Expo / React Native) comes after ordering works. Two-way door.
+- **Good:** shared business links open instantly with nothing to install, which is core to the product. One codebase while the idea is being proven. Link previews and search engines work.
+- **Bad:** web apps feel less native, and on iPhone web push notifications and home screen install are limited. A second client will be needed, which is why shared logic must not be tied to Next.js (see P2).
+
+### D2. Monorepo with npm workspaces
+One repository: `apps/web` now, `apps/mobile` and `packages/*` (shared types, money, validation, design tokens) later. Two-way door.
+- **Good:** web, mobile and backend share one set of types and rules, so a change to "what an order is" happens in one place. One pull request can change everything together.
+- **Bad:** npm workspaces are slower than pnpm and have no build caching. When the second app arrives, switch to pnpm with Turborepo (a few hours of work). pnpm was not used now because it is not installed on this machine.
+
+### D3. Next.js 16 App Router, Server Components by default, React Compiler on
+Two-way door (framework choice), but switching later is a rewrite of the web client.
+- **Good:** Server Components send less JavaScript to the phone. Many customers will be on low-cost Android phones and expensive mobile data, so less JavaScript means faster loads and less data used. React Compiler removes most manual performance tuning. Largest ecosystem, easiest to hire for.
+- **Bad:** rendering on the server costs compute on every request, which grows with traffic; heavy caching is required at scale. Next.js changes often (version 16 broke many older patterns). React Compiler makes builds slower.
+
+### D4. Tailwind 4 with design tokens in CSS
+Colors live as tokens in `apps/web/src/app/globals.css`. Two-way door.
+- **Good:** one place to change a color. Very small CSS output.
+- **Bad:** the tokens only exist on the web. When the mobile app starts, move them to a shared `packages/design-tokens` so both apps use the same values.
+
+### D5. Route structure
+Screens with the bottom navigation live in `src/app/(tabs)/`. Full-screen flows (business page, dish, checkout) will live outside it. Two-way door.
+- **Good:** the bottom bar never flashes or reloads between tabs; full-screen flows get the whole screen.
+- **Bad:** none significant.
+
+### D6. Light theme only
+Two-way door.
+- **Good:** matches the brand (mainly white), less design and testing work.
+- **Bad:** no dark mode. Because colors are tokens, adding it later is a contained change.
+
+### D7. Money as whole numbers in the smallest unit, always with a currency
+Decided by Edward, 2026-09-17 (was P4). Store GH₵12.50 as `1250` with currency `GHS`. Never decimals or floats. In Postgres: `bigint` for the amount plus a 3-letter currency code. One-way door.
+- **Good:** no rounding errors (floats turn 0.1 + 0.2 into 0.30000000000000004). Ready for Nigeria (NGN) and francophone West Africa (XOF) from day one. **Also the fastest option**, which was Edward's concern: whole numbers are what processors calculate natively, a `bigint` is a fixed 8 bytes, while Postgres `numeric` decimals are variable length and slower to sum and sort. JSON carries them as plain numbers.
+- **Bad:** every display needs formatting. Handled once in a shared money package with a cached `Intl.NumberFormat`, which costs microseconds per price.
+
+### D8. Business links: `plazed.app/@kofisgrill`
+Decided by Edward, 2026-09-17. He first chose the plain `plazed.app/kofisgrill` form, then changed to the `@` form after seeing what the plain form costs. One-way door: once businesses print QR codes, the format can never change. Domain not chosen or checked yet.
+- **Good:** business names and app pages can never collide, so new app pages can be added forever without checking whether a business owns that name. Familiar from TikTok and Instagram. The `@` reads as "this is an account".
+- **Bad:** two characters longer, and the `@` looks slightly technical to some people. Links must be written with the `@` everywhere (QR codes, posters, WhatsApp status).
+- **Rules that follow:** usernames are lowercase letters, numbers, dots and underscores; compared without case; the business page route is `app/@[username]`-shaped, with the `@` matched as part of the segment (`app/[handle]` where `handle` starts with `@`), outside `(tabs)`. A short list of names is still reserved (`plazed`, `admin`, `support`) to stop impersonation, not to avoid collisions.
+
+---
+
+## Proposed (recommended, needs a yes)
+
+### P2. Business logic lives outside Next.js, behind a versioned API
+One-way door in practice: moving logic out later means rewriting it.
+The rules for orders, payments, menus and feeds go in framework-free packages. They are exposed through a versioned HTTP API (`/v1/...`) that both the web app and the future native app call. Start as **one deployable service (a modular monolith)**, not microservices.
+- **Good:** the native app gets the exact same behavior as the web. Parts that get busy (feed, orders) can later be split into their own services without rewriting them. Easy to test.
+- **Bad:** slightly more structure up front than putting logic straight into Next.js Server Actions. Next.js Server Actions stay only as thin callers.
+
+### P3. IDs: UUIDv7 for every record
+One-way door: IDs end up in URLs, logs, payment references and other systems.
+- **Good:** can be created anywhere (server, phone while offline) without asking the database. Time-ordered, so database indexes stay fast. Safe to split data across databases later. Doesn't reveal how many orders or users exist (unlike 1, 2, 3).
+- **Bad:** larger than numbers (16 bytes) and not readable. Customers and businesses see short human codes instead (for example order **#A7K2**), unique per business.
+
+### P5. Database: PostgreSQL
+One-way door (data model and queries), provider is a two-way door. **Needed before sign-in and real data (after build step 6).** Fable was unavailable (2026-09-17); the prompt is kept at `docs/prompts/fable-database.md` if Edward wants a second opinion later.
+- **Good:** proven at very large scale, handles money safely (transactions), has geographic queries (PostGIS) for "near me", full-text search to start with, and every managed cloud offers it. Tens of millions of users fit on Postgres with read replicas and caching if the busy paths (feed, menus) are cached.
+- **Bad:** one database eventually hits limits on writes. Plan: split data by country or region when needed (UUIDv7 and per-business data make this possible). Distributed databases (CockroachDB, Spanner) avoid this but cost more and are slower to build with now.
+- **Provider (Open):** Supabase (fastest start: database, auth and storage together, but its auth and row security tie you in), Neon, or AWS RDS / Aurora (most control, most work). Recommendation: plain Postgres access through our own API layer so the provider can change.
+
+### P6. Feed built per area, not per user, at first
+Food is local, so the Feed is built for a map area (a geographic cell around the customer), ranked by recency, popularity and distance, and cached. Two-way door.
+- **Good:** thousands of customers in the same area share one cached feed, so it stays cheap and fast at huge scale. Simple to build.
+- **Bad:** less personal. A per-user ranking service can be added later on top of the same data.
+
+### P7. Images go straight from the phone to storage and are served by an image CDN
+Businesses upload photos directly to object storage with a signed upload link; photos are resized and served by a CDN. They never pass through our servers. Two-way door. **Needed before businesses upload their own photos.**
+- **Good:** app servers don't carry heavy image traffic. The CDN sends small, phone-sized images, which saves customers' data.
+- **Bad:** one more vendor. Options: Cloudflare R2 with Cloudflare Images (no bandwidth fees, recommended), AWS S3 with CloudFront, or Cloudinary (easiest, most expensive at scale).
+- Note: Next.js's built-in image optimizer runs on our servers; at scale it should be pointed at the CDN instead.
+
+### P8. Hosting: Vercel to start, no Vercel-only features
+Two-way door, as long as the rule holds.
+- **Good:** zero setup, preview links for every change, fast.
+- **Bad:** costs rise steeply with traffic. Keeping to standard Next.js features means the app can move to containers on AWS or GCP, or to Cloudflare, when the bill justifies it. Latency from Accra to each host's nearest region has not been measured yet.
+
+---
+
+## Open (decide before the step that needs it)
+
+### O1. Sign-in: avoid paying for every code
+Every SMS code costs money, and at millions of users that is a large bill and a fraud target (bots triggering codes to drain credit). There is no free SMS: someone always pays the mobile network.
+
+Prices checked 2026-09-17:
+- Arkesel OTP (Ghana): GH₵0.035 per code ([arkesel.com/pricing](https://arkesel.com/pricing/)).
+- Firebase phone sign-in: first 10 SMS per day free, then paid per SMS by country; needs the paid Blaze plan ([Identity Platform pricing](https://cloud.google.com/identity-platform/pricing)). Ghana rate not confirmed.
+- WhatsApp authentication templates (business sends the code): paid per message by country; Ghana is in Meta's "Rest of Africa" group. Exact rate not confirmed ([Meta pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)).
+
+**Proposed approach (free for most sign-ins):**
+1. **Verify with WhatsApp, customer sends first.** The customer taps "Continue with WhatsApp", WhatsApp opens with a one-time code already typed, they tap send to Plazed's number, and our server matches the code to the number it came from. Meta made service conversations (customer messages first) free on 2024-11-01, so this costs nothing per sign-in. Must confirm this use fits Meta's WhatsApp Business terms before building.
+2. **SMS code as the fallback** for people without WhatsApp (Arkesel or similar, about GH₵0.035).
+3. **Sign in with Google** as an extra free option.
+4. **Ask only at checkout, and keep people signed in for months**, so most visits need no code at all.
+5. Rate limits per phone number, device and IP from day one.
+
+- **Good:** most sign-ins cost nothing, and WhatsApp is on almost every customer's phone in Ghana. SMS spend shrinks to the fallback.
+- **Bad:** depends on Meta's rules and uptime (if WhatsApp changes its terms or goes down, the SMS fallback carries everything). Two sign-in paths to build and test instead of one.
+
+### O2. Payments
+See `docs/planning/02-decisions-and-open-questions.md` (payment company and account setup options A and B). Option B needs legal advice about Bank of Ghana licensing. Whatever is chosen: every payment call must be **idempotent** (safe to retry without charging twice), and payment status must come from the payment company's webhook, never from the phone.
+
+### O3. Live order status
+Options: polling (simplest), server-sent events, or a managed realtime service (Ably, Pusher). Two-way door. Start with polling or server-sent events.
+
+### O4. Search
+Start with Postgres full-text search. Move to a search engine (Typesense, Meilisearch or OpenSearch) when needed. Two-way door.
+
+### O5. Data protection law
+Ghana's Data Protection Act, 2012 (Act 843) requires organizations that process personal data to register with the Data Protection Commission. Other West African countries have their own rules, some with data residency requirements. Needs legal confirmation before launch; it can affect where the database is hosted when expanding.
+
+### O6. Performance budget for low-end phones
+Proposed rule: the Feed must load usefully on a low-cost Android phone over a slow 3G connection, with a small JavaScript budget per page. Needs Edward's agreement so it guides every future screen.
