@@ -68,6 +68,17 @@ Decided by Edward, 2026-09-18, after seeing the phone column stranded in white o
 - **Bad:** every screen from now on has to be designed and checked at two widths, which roughly doubles the design work for the rest of the build. Edward was told this cost and chose it anyway. Two smaller consequences: the Feed's post and rail order was designed for one column, so at 3 columns the first row can leave an empty cell; and the rails scroll by swipe, which a mouse cannot do, so on a laptop they need the "All" link or a trackpad.
 - **Alternative rejected:** keeping the phone column and putting it on a cream canvas. Far cheaper and no per-screen cost, but Edward wanted the finished desktop look.
 
+### D10. One business per order
+Decided by Edward, 2026-09-18. An order holds food from exactly one business. Adding at a second business asks before clearing the first. One-way door once orders and payments exist: splitting one payment across businesses later would reshape the order, payment and payout models.
+- **Good:** the money goes straight into that one business's own account, which is the core of Plazed, so one order is one payment to one payee. No splitting a charge, no partial refunds across kitchens, no food arriving from several places at different times. It is how every food app works, so customers already expect it.
+- **Bad:** a customer who wants jollof from one place and a smoothie from another has to place two orders and pay two delivery fees.
+- **Where it lives:** `src/lib/cart.ts` (`wouldReplace`, `addToOrder`), so the rule is enforced in one place and moves with the shared package (P2).
+
+### D11. The open order is kept in the browser until sign-in exists
+Decided 2026-09-18 as part of step 5. Two-way door: it is replaced by a server-side order once sign-in and a database exist (after step 6).
+- **Good:** no account needed to start ordering, so someone arriving from a shared link can fill an order immediately. Every page stays statically rendered. Two tabs stay in step through the browser's storage event.
+- **Bad:** the order is tied to one browser on one device; it is lost if the browser's storage is cleared and does not follow the customer to another phone. Anything read back out is treated as untrusted and cleaned (`parseOrder`), because it can be edited by hand. **Prices are never taken from the browser**: only dish ids and quantities are stored, and totals are always worked out again from the menu, so an edited order cannot change what anyone pays.
+
 ---
 
 ## Proposed (recommended, needs a yes)

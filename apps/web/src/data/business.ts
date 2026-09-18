@@ -31,6 +31,11 @@ export function getMenu(businessId: string): MenuSection[] {
   return sections;
 }
 
+/** Every dish that business sells, for pricing an order. */
+export function getMenuDishes(businessId: string): Dish[] {
+  return dishes.filter((dish) => dish.businessId === businessId);
+}
+
 /** That business's Feed posts, newest first. */
 export function getPostsByBusiness(businessId: string): Post[] {
   return posts
