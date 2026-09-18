@@ -25,6 +25,15 @@ export type Post = {
   createdAt: string;
 };
 
+/**
+ * A business the customer added to Favourites. `lastVisitedAt` is the most
+ * recent visit of any kind: an order, adding the business, or opening its page.
+ */
+export type Favourite = {
+  businessId: string;
+  lastVisitedAt: string;
+};
+
 export type FeedItem =
   | { kind: "post"; id: string; post: Post; business: Business }
   | { kind: "rail"; id: string; title: string; businesses: Business[] };

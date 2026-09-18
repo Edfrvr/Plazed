@@ -1,8 +1,9 @@
 // Starting data until the database exists (after build step 6).
 // Business names are invented; photos are from Unsplash (free license).
-import type { Business, Post } from "./types";
+import type { Business, Favourite, Post } from "./types";
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const ghs = (cedis: number) => ({ amount: cedis * 100, currency: "GHS" as const });
@@ -205,4 +206,15 @@ export const posts: Post[] = [
     caption: "Spicy wings, 10 pieces",
     createdAt: ago(31 * HOUR),
   },
+];
+
+// Businesses this customer added to Favourites, newest visit last in this list;
+// the screen sorts them, see data/favourites.ts.
+export const favourites: Favourite[] = [
+  { businessId: "b04", lastVisitedAt: ago(19 * DAY) },
+  { businessId: "b10", lastVisitedAt: ago(6 * DAY) },
+  { businessId: "b09", lastVisitedAt: ago(2 * DAY) },
+  { businessId: "b03", lastVisitedAt: ago(28 * HOUR) },
+  { businessId: "b05", lastVisitedAt: ago(5 * HOUR) },
+  { businessId: "b01", lastVisitedAt: ago(25 * MINUTE) },
 ];
