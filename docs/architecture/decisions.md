@@ -48,10 +48,18 @@ Decided by Edward, 2026-09-17 (was P4). Store GH₵12.50 as `1250` with currency
 - **Good:** no rounding errors (floats turn 0.1 + 0.2 into 0.30000000000000004). Ready for Nigeria (NGN) and francophone West Africa (XOF) from day one. **Also the fastest option**, which was Edward's concern: whole numbers are what processors calculate natively, a `bigint` is a fixed 8 bytes, while Postgres `numeric` decimals are variable length and slower to sum and sort. JSON carries them as plain numbers.
 - **Bad:** every display needs formatting. Handled once in a shared money package with a cached `Intl.NumberFormat`, which costs microseconds per price.
 
-### D8. Business links: `plazed.app/@kofisgrill`
-Decided by Edward, 2026-09-17. He first chose the plain `plazed.app/kofisgrill` form, then changed to the `@` form after seeing what the plain form costs. One-way door: once businesses print QR codes, the format can never change. Domain not chosen or checked yet.
+### D8. Business links: `plazed.store/@kofisgrill`
+Decided by Edward, 2026-09-17 (the `@` form) and 2026-09-18 (the domain). He first chose the plain `plazed.app/kofisgrill` form, then changed to the `@` form after seeing what the plain form costs. The domain `plazed.store` was bought on Namecheap on 2026-09-18. One-way door: once businesses print QR codes, neither the domain nor the format can change.
+
+**The `@` in the path**
 - **Good:** business names and app pages can never collide, so new app pages can be added forever without checking whether a business owns that name. Familiar from TikTok and Instagram. The `@` reads as "this is an account".
 - **Bad:** two characters longer, and the `@` looks slightly technical to some people. Links must be written with the `@` everywhere (QR codes, posters, WhatsApp status).
+
+**The apex is the real address, not `www`.** `plazed.store/@kofisgrill` is what goes on posters, stickers and QR codes; `www.plazed.store` works but redirects to it. Chosen by Edward, 2026-09-18, against Vercel's own recommendation of `www`.
+- **Good:** the shortest link, which matters because the link is the product (D1). No `www` to read aloud in a market or on radio, and none to fit on a sticker. The bare domain also reads as an app rather than an old-style website, which is what Plazed replaces.
+- **Bad:** by the rules of DNS the apex must point at a fixed IP address (an A record), while `www` could point at a name Vercel controls (a CNAME). That gives Vercel less room to move traffic for speed or to absorb an attack.
+- **Why the bad side is acceptable:** it is reversible and the printed link is not. Moving DNS to Vercel's nameservers gives the apex the same flexibility later, for free, without changing a single printed link. Choosing `www` to gain that flexibility would freeze four extra characters onto every QR code forever.
+
 - **Rules that follow:** usernames are lowercase letters, numbers, dots and underscores; compared without case; the business page route is `app/@[username]`-shaped, with the `@` matched as part of the segment (`app/[handle]` where `handle` starts with `@`), outside `(tabs)`. A short list of names is still reserved (`plazed`, `admin`, `support`) to stop impersonation, not to avoid collisions.
 
 ### D9. Two layouts: phone below 768px, laptop above it
