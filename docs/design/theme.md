@@ -19,10 +19,11 @@ Light theme only for now (see decision D6).
 ## Names
 - Home has two tabs: **Feed** and **Favourites**.
 - The button to follow a business: **Add to Favourites**, then **In Favourites**.
-- Bottom navigation: **Home**, **Search**, **Orders**, **Profile**.
+- Bottom navigation: **Home**, **Orders**, **Profile** in the pill, **Search** in the circle beside it.
 
 ## UI rules
 - Phone first. Content column is at most 448px wide (`max-w-md`) and centered on larger screens.
+- The bottom navigation floats: a 72px cream pill with a hairline border holding Home, Orders and Profile, and Search in its own 72px cream circle to its right. It sits 12px above the safe area and content scrolls under it. Icons keep their labels. Chosen by Edward, 2026-09-18, from a reference screenshot; cream and the hairline replace the reference's dark see-through fill because our screens are white.
 - Touch targets at least 44px.
 - Respect phone safe areas (notch and home bar) with `env(safe-area-inset-*)`.
 - Font: Geist (Next.js default) until Edward picks one.
