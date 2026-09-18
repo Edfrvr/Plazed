@@ -54,6 +54,12 @@ Decided by Edward, 2026-09-17. He first chose the plain `plazed.app/kofisgrill` 
 - **Bad:** two characters longer, and the `@` looks slightly technical to some people. Links must be written with the `@` everywhere (QR codes, posters, WhatsApp status).
 - **Rules that follow:** usernames are lowercase letters, numbers, dots and underscores; compared without case; the business page route is `app/@[username]`-shaped, with the `@` matched as part of the segment (`app/[handle]` where `handle` starts with `@`), outside `(tabs)`. A short list of names is still reserved (`plazed`, `admin`, `support`) to stop impersonation, not to avoid collisions.
 
+### D9. Two layouts: phone below 768px, laptop above it
+Decided by Edward, 2026-09-18, after seeing the phone column stranded in white on a laptop. Below 768px: one column capped at 448px with the floating pill navigation. From 768px up: a left sidebar holding the wordmark and all four destinations, the pill hidden, and the Feed as a grid (2 columns, 3 from 1280px) with the business rails spanning the full row. Whole shell capped at 1280px. Two-way door, but every screen built from now on carries the cost.
+- **Good:** a laptop visitor sees a real desktop app, not a phone screenshot surrounded by white. This matters because shared business links are the product (D1, D8): someone sent `plazed.store/@kofisgrill` at work opens it on a laptop, and the page has to look like a real business, not a broken one.
+- **Bad:** every screen from now on has to be designed and checked at two widths, which roughly doubles the design work for the rest of the build. Edward was told this cost and chose it anyway. Two smaller consequences: the Feed's post and rail order was designed for one column, so at 3 columns the first row can leave an empty cell; and the rails scroll by swipe, which a mouse cannot do, so on a laptop they need the "All" link or a trackpad.
+- **Alternative rejected:** keeping the phone column and putting it on a cream canvas. Far cheaper and no per-screen cost, but Edward wanted the finished desktop look.
+
 ---
 
 ## Proposed (recommended, needs a yes)

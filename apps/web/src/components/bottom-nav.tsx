@@ -2,46 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, ReceiptText, Search, UserRound, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { PILL_ITEMS, SEARCH_ITEM, type NavItem } from "./nav-items";
 
-type NavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  isActive: (pathname: string) => boolean;
-};
+/** Ignore scrolls smaller than this, so a shaky thumb does not flicker the nav. */
+const STEP = 8;
+/** Never hide near the top of the page. */
+const KEEP_VISIBLE_ABOVE = 80;
 
-// Home, Orders and Profile share the floating pill. Search sits apart in its
-// own circle, so the one action that is not a tab reads as its own button.
-const PILL_ITEMS: NavItem[] = [
-  {
-    href: "/",
-    label: "Home",
-    icon: House,
-    isActive: (pathname) => pathname === "/" || pathname === "/favourites",
-  },
-  {
-    href: "/orders",
-    label: "Orders",
-    icon: ReceiptText,
-    isActive: (pathname) => pathname.startsWith("/orders"),
-  },
-  {
-    href: "/profile",
-    label: "Profile",
-    icon: UserRound,
-    isActive: (pathname) => pathname.startsWith("/profile"),
-  },
-];
+/** True while the customer is scrolling down the page, away from the top. */
+function useScrollingDown() {
+  const [down, setDown] = useState(false);
+  const lastY = useRef(0);
 
-const SEARCH_ITEM: NavItem = {
-  href: "/search",
-  label: "Search",
-  icon: Search,
-  isActive: (pathname) => pathname.startsWith("/search"),
-};
+  useEffect(() => {
+    lastY.current = window.scrollY;
+    let frame = 0;
 
-const LINK = "flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium";
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const moved = y - lastY.current;
+        if (Math.abs(moved) < STEP) return;
+        lastY.current = y;
+        setDown(moved > 0 && y > KEEP_VISIBLE_ABOVE);
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return down;
+}
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const { href, label, icon: Icon } = item;
@@ -49,7 +47,9 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`${LINK} size-full ${active ? "text-brand" : "text-muted"}`}
+      className={`flex size-full flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium ${
+        active ? "text-brand" : "text-muted"
+      }`}
     >
       <Icon aria-hidden className="size-6" strokeWidth={active ? 2.4 : 1.8} />
       {label}
@@ -57,14 +57,19 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
+/** Phone navigation. The laptop sidebar (SideNav) replaces it from 768px up. */
 export function BottomNav() {
   const pathname = usePathname();
-  const surface = "rounded-full border border-line bg-cream";
+  const hidden = useScrollingDown();
+  // Half transparent, with a blur so names and prices behind it never muddy the labels.
+  const surface = "rounded-full border border-line bg-cream/50 backdrop-blur-lg";
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20"
+      className={`fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none md:hidden ${
+        hidden ? "pointer-events-none translate-y-[calc(100%+1.5rem)] opacity-0" : "opacity-100"
+      }`}
     >
       <div className="mx-auto flex max-w-md gap-3 px-4">
         <ul className={`flex h-18 flex-1 ${surface}`}>

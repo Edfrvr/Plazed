@@ -16,7 +16,7 @@ export function PostCard({ post, business, eager = false }: Props) {
         src={post.image.src}
         alt={post.image.alt}
         fill
-        sizes="(max-width: 448px) 100vw, 416px"
+        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 45vw, 340px"
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         className="object-cover"

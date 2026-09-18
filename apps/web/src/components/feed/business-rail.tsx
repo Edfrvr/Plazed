@@ -14,7 +14,7 @@ export function BusinessRail({ title, businesses }: Props) {
 
   return (
     <section aria-label={title}>
-      <div className="flex items-center justify-between px-4">
+      <div className="flex items-center justify-between px-4 md:px-0">
         <h2 className="text-xl font-semibold">{title}</h2>
         <Link
           href="/search"
@@ -24,17 +24,17 @@ export function BusinessRail({ title, businesses }: Props) {
           <ChevronRight aria-hidden className="size-4" />
         </Link>
       </div>
-      <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pt-2">
+      <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pt-2 md:scroll-px-0 md:px-0">
         {businesses.map((business) => (
           <li
             key={business.id}
-            className="relative aspect-3/4 w-[44%] shrink-0 snap-start overflow-hidden rounded-2xl bg-cream"
+            className="relative aspect-3/4 w-[44%] shrink-0 snap-start overflow-hidden rounded-2xl bg-cream md:w-44"
           >
             <Image
               src={business.cover.src}
               alt={business.cover.alt}
               fill
-              sizes="(max-width: 448px) 44vw, 190px"
+              sizes="(max-width: 768px) 44vw, 176px"
               className="object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/40 to-transparent px-3 pt-10 pb-3">

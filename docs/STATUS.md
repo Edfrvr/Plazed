@@ -7,7 +7,10 @@ Last updated: 2026-09-18
 - Workspace root with npm workspaces (`apps/*`, `packages/*`)
 - `apps/web`: Next.js 16.3.5, React 19.2, Tailwind 4, React Compiler, lucide-react icons
 - Theme tokens (white, cream, red) in `apps/web/src/app/globals.css`
-- Bottom navigation (`src/components/bottom-nav.tsx`): floating, from Edward's reference screenshot (2026-09-18). A cream pill with a hairline holds Home, Orders and Profile; Search sits in its own circle beside it. Labels kept. Content scrolls under it, so `(tabs)/layout.tsx` reserves the room.
+- Navigation, two forms sharing one list of destinations (`src/components/nav-items.ts`):
+  - Phone (`src/components/bottom-nav.tsx`): a floating pill from Edward's reference screenshot (2026-09-18), half transparent over a blur, holding Home, Orders and Profile, with Search in its own circle. It slides away on scroll down and returns on scroll up. Content scrolls under it, so `(tabs)/layout.tsx` reserves the room.
+  - Laptop (`src/components/side-nav.tsx`): a left sidebar with the wordmark and all four destinations, from 768px up.
+- Laptop layout (decision D9, 2026-09-18): from 768px the shell becomes sidebar plus content, capped at 1280px. The Feed is a grid (2 columns, 3 from 1280px) with rails spanning the full row; Favourites is 2 columns of rows. The wordmark header hides, since the sidebar carries it.
 - Home header with the Plazed wordmark and the **Feed** and **Favourites** tabs (`src/components/home-tabs.tsx`)
 - Routes: `/` (Feed), `/favourites`, `/search`, `/orders`, `/profile`. Favourites renders nothing yet; Search, Orders and Profile show only their title.
 

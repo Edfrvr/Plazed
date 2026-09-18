@@ -18,7 +18,7 @@ export default function FavouritesPage() {
   }
 
   return (
-    <ul className="py-2">
+    <ul className="py-2 md:grid md:grid-cols-2 md:gap-x-4 md:py-6">
       {businesses.map((business, index) => (
         <li key={business.id}>
           <BusinessRow business={business} eager={index < EAGER_ROWS} />
