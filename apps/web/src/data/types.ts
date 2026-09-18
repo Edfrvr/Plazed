@@ -34,6 +34,26 @@ export type Favourite = {
   lastVisitedAt: string;
 };
 
+/**
+ * One item on a business's menu. `category` is the heading it sits under;
+ * the order dishes appear in `menu.ts` is the order they are shown.
+ */
+export type Dish = {
+  id: string;
+  businessId: string;
+  category: string;
+  name: string;
+  description: string;
+  price: Money;
+  image: Image;
+};
+
+/** A menu grouped into its categories, in the order they should be shown. */
+export type MenuSection = {
+  category: string;
+  dishes: Dish[];
+};
+
 export type FeedItem =
   | { kind: "post"; id: string; post: Post; business: Business }
   | { kind: "rail"; id: string; title: string; businesses: Business[] };

@@ -38,8 +38,22 @@ Layout from Edward: a thumbnail row per business, sorted by the most recent visi
 - Rows are not tappable yet, same as the Feed cards: the business page is step 4.
 - Checked: lint, type check, build, and headless screenshots of Favourites and the Feed at phone width.
 
+**Step 4: Business page and menu**
+Layout from Edward: a big cover photo with the name on it, dishes as two-column photo cards, and Menu and Posts as tabs.
+- Route: `src/app/[handle]/` outside `(tabs)`, so it is full screen with no bottom nav or sidebar (decision D5). The `@` is matched as part of the segment, so `/@auntieesis` works and `/auntieesis` is a 404, which is what D8 requires. `src/lib/handle.ts` does the parsing.
+- **Menu and Posts are two routes, not client-side tabs** (`/@name` and `/@name/posts`). Both prerender to static HTML with no JavaScript needed to switch, which matters for the low-end phones in O6. The tab strip itself is a client component only because it needs to know which route is open.
+- Top (`src/components/business/business-cover.tsx`): cover photo, back control, name, `@username`, area, fee and time. Back goes to Home rather than browser history, because most people arrive here cold from a shared link and have no history to go back to.
+- Menu (`src/app/[handle]/page.tsx`): category headings with two-column dish cards (three columns on a laptop). Each card is photo, name, price.
+- Posts (`src/app/[handle]/posts/page.tsx`): a three-column grid of that business's Feed photos, with an empty state.
+- Add to Favourites (`src/components/business/favourite-button.tsx`): toggles on screen only. Nothing is saved until sign-in exists, after step 6.
+- Menu data (`src/data/menu.ts`): 66 dishes, 6 per business for all 11, with categories, descriptions and prices in minor units (D7). Lookups in `src/data/business.ts`.
+- **Photos: 66 new ones in `public/media/dishes/` (11MB), from Unsplash.** Every one was checked by eye on a contact sheet before it was named, and four were thrown out and replaced: two were photos of people rather than food, one was raw meat, one was uncooked dough. A script cannot do this check, so redo it by hand if these are ever replaced.
+- Feed post cards, Feed rail cards and Favourites rows are now links to `/@username`.
+- Not done on purpose: tapping a dish does nothing. The dish panel and cart are step 5.
+- Checked: lint, type check, build (all 22 business pages prerender as static HTML), and screenshots at phone and laptop width.
+
 ## Waiting on Edward
-1. **Feedback on the Feed and Favourites** as built
+1. **Feedback on the Feed, Favourites and the business page** as built
 2. Exact hex codes for cream and red (current ones are estimates)
 3. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
 4. P5 (database): Fable is unavailable; decide before sign-in and real data (after step 6)
@@ -49,7 +63,7 @@ Layout from Edward: a thumbnail row per business, sorted by the most recent visi
 1. ~~App shell, theme, bottom navigation~~ (done)
 2. ~~Feed~~ (done, pending Edward's feedback)
 3. ~~Favourites list~~ (done, pending Edward's feedback)
-4. Business page and menu
+4. ~~Business page and menu~~ (done, pending Edward's feedback)
 5. Dish panel and cart
 6. Checkout and order tracking
 7. Search and profile

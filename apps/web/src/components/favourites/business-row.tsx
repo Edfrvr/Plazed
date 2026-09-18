@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { Business } from "@/data/types";
 import { DeliveryMeta } from "@/components/feed/delivery-meta";
 
@@ -10,7 +11,10 @@ type Props = {
 
 export function BusinessRow({ business, eager = false }: Props) {
   return (
-    <div className="flex min-h-11 items-center gap-3 px-4 py-2 md:px-0">
+    <Link
+      href={`/@${business.username}`}
+      className="flex min-h-11 items-center gap-3 px-4 py-2 md:px-0"
+    >
       <div className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-cream">
         <Image
           src={business.cover.src}
@@ -26,6 +30,6 @@ export function BusinessRow({ business, eager = false }: Props) {
         <p className="truncate text-sm text-muted">@{business.username}</p>
         <DeliveryMeta business={business} tone="surface" />
       </div>
-    </div>
+    </Link>
   );
 }
