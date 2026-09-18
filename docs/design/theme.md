@@ -18,9 +18,9 @@ Rule: no other colors. White, cream and red are the palette for the interface; t
 ## Wordmark
 From Edward's artwork, 2026-09-18. `PLAZED` in capitals, a high contrast didone serif, widely spaced, in **black** (not red), with a small green square after the D. The final version, which Edward settled on the same day, redraws the **Z as a shopping cart**: a diagonal handle stroke above it, a hooked bottom lip, and two green dots beneath as wheels.
 - One component draws it everywhere: `src/components/wordmark.tsx`. Changing the logo is one edit.
-- Exact colours from Edward's SVG: letters `#101214`, green `#0F5D45`. The letters are outlines (paths), not live text, so no font is needed once the file is in.
-- **Current state:** the app shows the letters in Bodoni Moda (the closest free match) with the green square, but **without the cart Z**, because that glyph cannot come from any font. It needs Edward's artwork exported as SVG into `apps/web/public/brand/wordmark.svg`.
-- When the SVG arrives, the Bodoni Moda font download can be removed entirely, since the logo is its only use. That also lightens every page for low-end phones (O6).
+- Exact colours from Edward's artwork: letters `#101214`, green `#0F5D45`.
+- **Current state (2026-09-18):** done. The paths were taken exactly from Edward's vector PDF (`plazed-logo-cart.pdf`), cart Z included, and are drawn inline by the component, so the logo costs no font and no extra request. The same drawing is kept as a file at `apps/web/public/brand/wordmark.svg` for use outside the app. The Bodoni Moda stand in and its font download are gone.
+- The component takes a text size class (`text-xl`) and the logo is 1.3 times that size tall.
 
 Light theme only for now (see decision D6).
 
