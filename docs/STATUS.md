@@ -52,19 +52,39 @@ Layout from Edward: a big cover photo with the name on it, dishes as two-column 
 - Not done on purpose: tapping a dish does nothing. The dish panel and cart are step 5.
 - Checked: lint, type check, build (all 22 business pages prerender as static HTML), and screenshots at phone and laptop width.
 
+**Step 5: Dish panel and cart**
+Layout from Edward: tapping a dish slides a panel up over the menu; the order shows as a bar across the bottom of the business page; View order opens a taller sheet. One business per order.
+- **One business per order** (decision D10). Adding food at a second business asks "Start a new order with ...?" before clearing the first.
+- Order rules (`src/lib/cart.ts`): pure functions with no React or Next.js in them (add, change quantity, totals in minor units per D7, the one-business rule, and a guard that cleans whatever comes back out of the browser). Ready to move into a shared package when the native app arrives (P2).
+- Order state (`src/lib/order-store.ts`, read with `src/components/cart/use-order.ts`): an external store saved to the browser's localStorage, read through React's `useSyncExternalStore`. Pages stay statically rendered, the server and first client render agree, and two open tabs stay in step. It lives in the browser until sign-in and a database exist, after step 6.
+- Dish panel (`src/components/business/dish-sheet.tsx`): photo, name, description, price, quantity stepper, Add to order with the line total.
+- Order bar and order sheet (`src/components/cart/order-dock.tsx`): count, total, each line with a stepper (down to zero removes it), then food, delivery and total. Go to checkout is shown but disabled: checkout is step 6.
+- Sheets (`src/components/sheet.tsx`) are built on the browser's native `<dialog>`, so Escape, focus trapping and the backdrop are correct without reimplementing them.
+- **Bug found and fixed during testing:** the browser's `dialog.close()` fires the same event as a user closing it, so closing the dish panel to show the switch-business question also cleared the chosen dish and the question never appeared. Adding at a second business did nothing at all. `Sheet` now ignores closes it asked for itself. A plain screenshot would not have caught this; it was found by driving the page over the browser's DevTools protocol and clicking through it.
+- Checked: lint, type check, build (every page still static), and a scripted click-through: open a dish, set two, add, open the order, confirm the saved order, then try a second business and confirm the question appears and the first order survives.
+
+## Next chat: start here
+1. **Swap in the logo** once `apps/web/public/brand/wordmark.svg` exists. What is already known from the partial pastes:
+   - `viewBox="0 0 932.2 205.0"`. The letters are outlines (paths), not live text, so no font is needed.
+   - Exact colours: letters `#101214`, green `#0F5D45` (already set as `--color-accent`).
+   - Parts: P, L, A, the cart Z (with a stroke for the handle), E, D, two green circles as wheels, and a green square after the D.
+   - Steps: (a) confirm the file starts with `<svg` and ends with `</svg>` and contains the P; (b) strip the `<metadata>` block from the copy the web serves, since it is dead weight for a logo, but keep Edward's original; (c) change the body of `src/components/wordmark.tsx` to draw the SVG, keeping its name and `className` prop so the home header and laptop sidebar need no edits; (d) remove the `Bodoni_Moda` import, its only use; (e) check it at phone and laptop size, because the hairline strokes can break up when small.
+2. Then **step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
+
 ## Waiting on Edward
-1. **Feedback on the Feed, Favourites and the business page** as built
-2. Exact hex codes for cream and red (current ones are estimates)
-3. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
-4. P5 (database): Fable is unavailable; decide before sign-in and real data (after step 6)
-5. O1 (sign-in): yes or no on the WhatsApp first, SMS fallback approach
+1. **The logo file, saved to disk (not pasted).** Edward settled on a wordmark whose Z is drawn as a shopping cart with two green wheels. It exists as an SVG, but it cannot be pasted into chat: the file opens with a very large `<metadata>` block (a C2PA content credential), so the chat drops the middle of the paste, and what gets lost is always the `<g transform>` line and the whole letter **P**. Two pastes on 2026-09-18 both failed at the same spot. Do not rebuild the P by guessing. Save the file as `apps/web/public/brand/wordmark.svg` (the folder exists). The app shows a Bodoni Moda stand-in, without the cart, until then.
+2. **Feedback on the Feed, Favourites, the business page and the cart** as built
+3. Exact hex codes for cream and red (current ones are estimates)
+4. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
+5. P5 (database): Fable is unavailable; decide before sign-in and real data (after step 6)
+6. O1 (sign-in): yes or no on the WhatsApp first, SMS fallback approach
 
 ## Next (agreed build order)
 1. ~~App shell, theme, bottom navigation~~ (done)
 2. ~~Feed~~ (done, pending Edward's feedback)
 3. ~~Favourites list~~ (done, pending Edward's feedback)
 4. ~~Business page and menu~~ (done, pending Edward's feedback)
-5. Dish panel and cart
+5. ~~Dish panel and cart~~ (done, pending Edward's feedback)
 6. Checkout and order tracking
 7. Search and profile
 

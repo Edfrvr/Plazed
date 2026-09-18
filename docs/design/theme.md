@@ -7,12 +7,20 @@ Source: a reference image Edward shared (September 2026). Hex values were estima
 |---|---|---|
 | `surface` | `#FFFFFF` | Background of every screen. The app is mainly white. |
 | `cream` | `#F2ECE6` | Brand color 1. Cards, search bar, list rows, soft backgrounds. |
-| `brand` | `#D13A1F` | Brand color 2. Main buttons, selected tab underline, selected nav icon, prices, liked heart, the Plazed wordmark. |
+| `brand` | `#D13A1F` | Brand color 2. Main buttons, selected tab underline, selected nav icon, prices, liked heart. |
+| `accent` | `#0F5D45` | The green in the wordmark only: the square after the D and the cart's two wheels. Exact, taken from Edward's SVG (2026-09-18). |
 | `ink` | `#111111` | Main text (neutral, not a brand color). |
 | `muted` | `#6B6B6B` | Secondary text like "2h ago" (neutral). |
 | `line` | `#E8E2DC` | Hairline borders (neutral). |
 
-Rule: no other colors. White, cream and red are the whole palette; ink, muted and line are neutrals for text and borders only.
+Rule: no other colors. White, cream and red are the palette for the interface; the green `accent` exists only inside the wordmark and is not used anywhere else. Ink, muted and line are neutrals for text and borders only.
+
+## Wordmark
+From Edward's artwork, 2026-09-18. `PLAZED` in capitals, a high contrast didone serif, widely spaced, in **black** (not red), with a small green square after the D. The final version, which Edward settled on the same day, redraws the **Z as a shopping cart**: a diagonal handle stroke above it, a hooked bottom lip, and two green dots beneath as wheels.
+- One component draws it everywhere: `src/components/wordmark.tsx`. Changing the logo is one edit.
+- Exact colours from Edward's SVG: letters `#101214`, green `#0F5D45`. The letters are outlines (paths), not live text, so no font is needed once the file is in.
+- **Current state:** the app shows the letters in Bodoni Moda (the closest free match) with the green square, but **without the cart Z**, because that glyph cannot come from any font. It needs Edward's artwork exported as SVG into `apps/web/public/brand/wordmark.svg`.
+- When the SVG arrives, the Bodoni Moda font download can be removed entirely, since the logo is its only use. That also lightens every page for low-end phones (O6).
 
 Light theme only for now (see decision D6).
 
