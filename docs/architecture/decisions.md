@@ -104,6 +104,7 @@ Businesses upload photos directly to object storage with a signed upload link; p
 Two-way door, as long as the rule holds.
 - **Good:** zero setup, preview links for every change, fast.
 - **Bad:** costs rise steeply with traffic. Keeping to standard Next.js features means the app can move to containers on AWS or GCP, or to Cloudflare, when the bill justifies it. Latency from Accra to each host's nearest region has not been measured yet.
+- **The free plan cannot be used at launch.** Checked 2026-09-18: Vercel's own docs state the Hobby plan "restricts users to non-commercial, personal use only" ([Hobby plan](https://vercel.com/docs/plans/hobby)). Plazed takes money, so it needs Pro at $20 per developer per month before launch. The Hobby ceilings would bite anyway: 100GB data transfer, 1M edge requests and 5,000 image transformations per month, and a photo-heavy food app spends image transformations quickly (this is also why P7 moves images to a CDN). Vercel DNS and nameservers are free on every plan and are not part of this cost.
 
 ---
 
