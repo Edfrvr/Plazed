@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-09-18
+Last updated: 2026-09-19
 
 ## Built
 **Step 1: app shell (web)**
@@ -8,7 +8,7 @@ Last updated: 2026-09-18
 - `apps/web`: Next.js 16.3.5, React 19.2, Tailwind 4, React Compiler, lucide-react icons
 - Theme tokens (white, cream, red) in `apps/web/src/app/globals.css`
 - Navigation, two forms sharing one list of destinations (`src/components/nav-items.ts`):
-  - Phone (`src/components/bottom-nav.tsx`): a floating pill from Edward's reference screenshot (2026-09-18), half transparent over a blur, holding Home, Orders and Profile, with Search in its own circle. It slides away on scroll down and returns on scroll up. Content scrolls under it, so `(tabs)/layout.tsx` reserves the room.
+  - Phone (`src/components/bottom-nav.tsx`): a floating pill from Edward's reference screenshot (2026-09-18), solid white with a soft shadow (2026-09-19), holding Home, Orders and Profile, with Search in its own circle. It slides away on scroll down and returns on scroll up. Content scrolls under it, so `(tabs)/layout.tsx` reserves the room.
   - Laptop, from 768px up: a top bar (`src/components/top-bar.tsx`) with the logo, a search field and Orders and Profile icons, and a left sidebar (`src/components/side-nav.tsx`) with Feed and Favourites. Amended D9, 2026-09-19.
 - Laptop layout (decision D9, 2026-09-18): from 768px the shell becomes sidebar plus content, capped at 1280px. The Feed is a grid (2 columns, 3 from 1280px) with rails spanning the full row; Favourites is 2 columns of rows. The phone home header (logo and tabs) hides, since the top bar and sidebar carry them.
 - Home header with the Plazed wordmark and the **Feed** and **Favourites** tabs (`src/components/home-tabs.tsx`)
@@ -63,7 +63,7 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 - **Bug found and fixed during testing:** the browser's `dialog.close()` fires the same event as a user closing it, so closing the dish panel to show the switch-business question also cleared the chosen dish and the question never appeared. Adding at a second business did nothing at all. `Sheet` now ignores closes it asked for itself. A plain screenshot would not have caught this; it was found by driving the page over the browser's DevTools protocol and clicking through it.
 - Checked: lint, type check, build (every page still static), and a scripted click-through: open a dish, set two, add, open the order, confirm the saved order, then try a second business and confirm the question appears and the first order survives.
 
-## Logo (2026-09-18)
+## Brand, navigation and PWA (2026-09-18 to 2026-09-19)
 - The real wordmark is in: the cart Z with its handle and two green wheels, and the green square after the D. Paths taken exactly from Edward's vector PDF, drawn inline by `src/components/wordmark.tsx` (no font, no extra request). A standalone copy is at `apps/web/public/brand/wordmark.svg`. The Bodoni Moda stand in is removed.
 - 2026-09-19: Edward found it plain at 26px. The logo is now 1.5 times bigger in the phone header (39px tall) and 1.2 times on laptop, and the phone home header is cream.
 - 2026-09-19: Edward's app icon (bag with a chat tail, rising arrow, speed lines) is in on a Plazed red background: browser tab, iPhone and Android home screen. It also sits before the PLAZED wordmark in the phone header and laptop top bar, and the phone logo row is 20% shorter (52px). Details in `docs/design/theme.md`.
@@ -71,7 +71,8 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 - 2026-09-19: the phone navigation pill and Search circle are now solid white with a soft shadow (no border), from a reference Edward sent.
 
 ## Next chat: start here
-1. **Step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
+1. If Edward has sent layouts for the PWA Share button and iPhone install hint (D12), build those first; they are small.
+2. **Step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
 
 ## Waiting on Edward
 1. **Layouts for the PWA's Share button and iPhone install hint** (D12)
