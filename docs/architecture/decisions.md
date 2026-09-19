@@ -81,6 +81,12 @@ Decided 2026-09-18 as part of step 5. Two-way door: it is replaced by a server-s
 - **Good:** no account needed to start ordering, so someone arriving from a shared link can fill an order immediately. Every page stays statically rendered. Two tabs stay in step through the browser's storage event.
 - **Bad:** the order is tied to one browser on one device; it is lost if the browser's storage is cleared and does not follow the customer to another phone. Anything read back out is treated as untrusted and cleaned (`parseOrder`), because it can be edited by hand. **Prices are never taken from the browser**: only dish ids and quantities are stored, and totals are always worked out again from the menu, so an edited order cannot change what anyone pays.
 
+### D12. Plazed installs as a PWA; app stores come after
+Decided by Edward, 2026-09-19. Added to the home screen, Plazed opens full screen as its own app (`display: "standalone"` in `src/app/manifest.ts`), not as a browser tab. Native apps on the App Store and Play Store come when the product is built (D1). Two-way door.
+- **Good:** feels like an app with no store approval, no store fees and no install size; updates reach everyone the moment they deploy. It is the path to order notifications: web push works on Android and, per the Next.js 16 PWA guide, on iPhone from iOS 16.4 but only for apps added to the home screen. Browsers offer to install without offline support, so none is needed yet.
+- **Bad:** in app mode there is no browser back button and no address bar. Every screen needs its own way back, and customers cannot copy a business's `@username` link, so a Share button is needed. iPhone never prompts to install; customers must find Share, then Add to Home Screen, so an iPhone only install hint is needed. Web push on iPhone is less reliable than native push, which is part of why native apps still come later.
+- **Rolled out in steps:** (1) app mode and the iPhone name and status bar, done 2026-09-19; (2) order notifications with step 6; (3) an offline copy of the app shell for weak connections. The Share button and the iPhone install hint are screens, so their layout waits for Edward.
+
 ---
 
 ## Proposed (recommended, needs a yes)

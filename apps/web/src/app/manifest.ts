@@ -1,12 +1,18 @@
 import type { MetadataRoute } from "next";
 
-/** Lets Android and Chrome show the Plazed icon when the site is added to the home screen. */
+/**
+ * Makes Plazed installable. Added to the home screen, it opens full screen as
+ * its own app, without the browser's address bar (decision D12).
+ */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Plazed",
     short_name: "Plazed",
     description: "Order from the food spots you already love.",
+    id: "/",
     start_url: "/",
+    scope: "/",
+    display: "standalone",
     background_color: "#ffffff",
     theme_color: "#ffffff",
     icons: [

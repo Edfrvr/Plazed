@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     template: "%s | Plazed",
   },
   description: "Order from the food spots you already love.",
+  // iPhone: the name under the home screen icon, and dark status bar text on white.
+  appleWebApp: { title: "Plazed", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
