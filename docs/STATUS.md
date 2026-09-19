@@ -9,8 +9,8 @@ Last updated: 2026-09-18
 - Theme tokens (white, cream, red) in `apps/web/src/app/globals.css`
 - Navigation, two forms sharing one list of destinations (`src/components/nav-items.ts`):
   - Phone (`src/components/bottom-nav.tsx`): a floating pill from Edward's reference screenshot (2026-09-18), half transparent over a blur, holding Home, Orders and Profile, with Search in its own circle. It slides away on scroll down and returns on scroll up. Content scrolls under it, so `(tabs)/layout.tsx` reserves the room.
-  - Laptop (`src/components/side-nav.tsx`): a left sidebar with the wordmark and all four destinations, from 768px up.
-- Laptop layout (decision D9, 2026-09-18): from 768px the shell becomes sidebar plus content, capped at 1280px. The Feed is a grid (2 columns, 3 from 1280px) with rails spanning the full row; Favourites is 2 columns of rows. The wordmark header hides, since the sidebar carries it.
+  - Laptop, from 768px up: a top bar (`src/components/top-bar.tsx`) with the logo, a search field and Orders and Profile icons, and a left sidebar (`src/components/side-nav.tsx`) with Feed and Favourites. Amended D9, 2026-09-19.
+- Laptop layout (decision D9, 2026-09-18): from 768px the shell becomes sidebar plus content, capped at 1280px. The Feed is a grid (2 columns, 3 from 1280px) with rails spanning the full row; Favourites is 2 columns of rows. The phone home header (logo and tabs) hides, since the top bar and sidebar carry them.
 - Home header with the Plazed wordmark and the **Feed** and **Favourites** tabs (`src/components/home-tabs.tsx`)
 - Routes: `/` (Feed), `/favourites`, `/search`, `/orders`, `/profile`. Favourites renders nothing yet; Search, Orders and Profile show only their title.
 
@@ -65,7 +65,7 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 
 ## Logo (2026-09-18)
 - The real wordmark is in: the cart Z with its handle and two green wheels, and the green square after the D. Paths taken exactly from Edward's vector PDF, drawn inline by `src/components/wordmark.tsx` (no font, no extra request). A standalone copy is at `apps/web/public/brand/wordmark.svg`. The Bodoni Moda stand in is removed.
-- 2026-09-19: Edward found it plain at 26px. The logo is now 1.5 times bigger in the phone header (39px tall) and 1.2 times in the laptop sidebar, and the phone home header is cream. Edward is bringing an icon or symbol to go with it.
+- 2026-09-19: Edward found it plain at 26px. The logo is now 1.5 times bigger in the phone header (39px tall) and 1.2 times on laptop, and the phone home header is cream. Edward is bringing an icon or symbol to go with it.
 - 2026-09-19: the phone navigation pill and Search circle are now solid white with a soft shadow (no border), from a reference Edward sent.
 
 ## Next chat: start here

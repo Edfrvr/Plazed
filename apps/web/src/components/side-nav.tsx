@@ -3,20 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SIDE_ITEMS } from "./nav-items";
-import { Wordmark } from "./wordmark";
 
-/** Laptop navigation. Replaces the phone pill (BottomNav) from 768px up. */
+/** Laptop sidebar, under the top bar (TopBar). Replaces the phone pill from 768px up. */
 export function SideNav() {
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-48 shrink-0 flex-col gap-6 py-6 md:flex lg:w-56"
+      aria-label="Home"
+      className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-48 shrink-0 flex-col py-4 md:flex lg:w-56"
     >
-      <Link href="/" className="px-3">
-        <Wordmark className="text-2xl" />
-      </Link>
       <ul className="flex flex-col gap-1">
         {SIDE_ITEMS.map(({ href, label, icon: Icon, isActive }) => {
           const active = isActive(pathname);

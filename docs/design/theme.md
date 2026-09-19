@@ -21,8 +21,8 @@ From Edward's artwork, 2026-09-18. `PLAZED` in capitals, a high contrast didone 
 - Exact colours from Edward's artwork: letters `#101214`, green `#0F5D45`.
 - **Current state (2026-09-18):** done. The paths were taken exactly from Edward's vector PDF (`plazed-logo-cart.pdf`), cart Z included, and are drawn inline by the component, so the logo costs no font and no extra request. The same drawing is kept as a file at `apps/web/public/brand/wordmark.svg` for use outside the app. The Bodoni Moda stand in and its font download are gone.
 - The component takes a text size class and the logo is 1.3 times that size tall.
-- Sizes, chosen by Edward 2026-09-19 because the first size (26px tall) hid the cart handle and wheels on a phone: phone header `text-3xl` (39px tall), laptop sidebar `text-2xl` (31px, the most the 192px sidebar fits).
-- The phone home header (logo and Feed/Favourites tabs) is cream, not white, so the logo sits on a branded strip. On laptop the header stays white, since the logo moves to the sidebar. Edward is bringing an icon to sit with the wordmark.
+- Sizes, chosen by Edward 2026-09-19 because the first size (26px tall) hid the cart handle and wheels on a phone: phone header `text-3xl` (39px tall), laptop top bar `text-2xl` (31px).
+- The phone home header (logo and Feed/Favourites tabs) is cream, not white, so the logo sits on a branded strip. On laptop that header is hidden: the logo is in the top bar and the tabs are sidebar rows. Edward is bringing an icon to sit with the wordmark.
 
 Light theme only for now (see decision D6).
 
@@ -33,11 +33,12 @@ Light theme only for now (see decision D6).
 
 ## UI rules
 - Phone first. Content column is at most 448px wide (`max-w-md`) and centered on larger screens.
-- Two layouts, splitting at 768px (decision D9). Below: one column capped at 448px with the floating pill. Above: a left sidebar and a grid, whole shell capped at 1280px.
+- Two layouts, splitting at 768px (decision D9). Below: one column capped at 448px with the floating pill. Above: a top bar, a left sidebar and a grid, whole shell capped at 1280px.
 - The phone navigation floats: a 72px pill holding Home, Orders and Profile, and Search in its own 72px circle to its right. It sits 12px above the safe area and content scrolls under it. Icons keep their labels. Chosen by Edward, 2026-09-18, from a reference screenshot.
 - The pill and circle are solid white, lifted off the page by a soft shadow and no border. Edward chose this on 2026-09-19 from a second reference, replacing half transparent cream over a blur, which looked heavy. Solid white also means nothing behind the pill can muddy the labels.
 - The pill slides away when the customer scrolls down and comes back when they scroll up, the way most phone apps behave. It never hides in the top 80px of a page, and it ignores movements under 8px so a shaky thumb cannot make it flicker.
-- The laptop sidebar holds the wordmark and all four destinations as rows. The active row gets a cream pill behind it and turns red.
+- Laptop chrome (Edward, 2026-09-19, from a Shopify admin screenshot): a white top bar 64px tall with a hairline under it. Logo on the left, a cream search field in the middle (typing and pressing Enter opens `/search?q=`), and Orders and Profile as 44px icon buttons on the right.
+- The laptop sidebar sits under the top bar and holds Home's two tabs as rows: **Feed** and **Favourites**. The active row gets a cream pill behind it and turns red. The phone's Feed/Favourites tab header is hidden on laptop.
 - Touch targets at least 44px.
 - Respect phone safe areas (notch and home bar) with `env(safe-area-inset-*)`.
 - Font: Geist (Next.js default) until Edward picks one.
