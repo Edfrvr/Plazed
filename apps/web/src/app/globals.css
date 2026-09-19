@@ -29,3 +29,42 @@ body {
     display: none;
   }
 }
+
+/*
+ * The installed app's opening screen (src/components/launch-screen.tsx) shows
+ * only in app mode (D12). If its script never runs, it still fades by itself.
+ */
+.launch-screen {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  .launch-screen {
+    display: block;
+    animation: launch-out 300ms 6s forwards;
+  }
+}
+
+.launch-name {
+  animation: launch-name 500ms 300ms ease-out both;
+}
+
+@keyframes launch-name {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@keyframes launch-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-name {
+    animation: none;
+  }
+}

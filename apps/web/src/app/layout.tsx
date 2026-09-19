@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { LaunchScreen } from "@/components/launch-screen";
 import { splashFile, splashScreens } from "@/lib/splash-screens";
 import "./globals.css";
 
@@ -24,6 +25,9 @@ export const metadata: Metadata = {
       media: `(device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: portrait)`,
     })),
   },
+  // Next.js writes the newer mobile-web-app-capable tag; iPhone still needs its
+  // own name for it before it uses the startup images above.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
@@ -34,7 +38,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <LaunchScreen />
+        {children}
+      </body>
     </html>
   );
 }
