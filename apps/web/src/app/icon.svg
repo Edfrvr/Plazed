@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="68 68 476 476">
+<defs>
+<linearGradient id="speed" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb627"/></linearGradient>
+<linearGradient id="side" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1" gradientTransform="matrix(44.36335 -5.447134 -24.24629 -197.4702 233.6974 570.7892)"><stop offset="0" stop-color="#e8d9c0"/><stop offset="1" stop-color="#bfa98a"/></linearGradient>
+<linearGradient id="front" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2=".4" y2="1" gradientTransform="matrix(184.5515 -22.66008 -24.92609 -203.0067 271.3585 571.785)"><stop offset="0" stop-color="#fff8ea"/><stop offset="1" stop-color="#f3e7cf"/></linearGradient>
+</defs>
+<g transform="matrix(1 0 0 -1 0 792)">
+<path d="M175.84 724H436.16C495.72 724 544 675.72 544 616.16V355.84C544 296.28 495.72 248 436.16 248H175.84C116.28 248 68 296.28 68 355.84V616.16C68 675.72 116.28 724 175.84 724Z" fill="#d13a1f"/>
+<ellipse cx="330.17" cy="335.39" rx="139.45" ry="20.45" fill="#8e2413"/>
+<g fill="url(#speed)">
+<rect x="127.5" y="493.44" width="126.44" height="27.89" rx="13.95"/>
+<rect x="153.53" y="448.81" width="96.69" height="27.89" rx="13.95"/>
+<rect x="179.56" y="404.19" width="66.94" height="27.89" rx="13.95"/>
+</g>
+<path transform="matrix(.9227576 -.1133004 -.1133004 -.9227576 102.7974 770.4489)" d="M246 200C246 116 356 116 356 200" fill="none" stroke="#f3e7cf" stroke-width="22" stroke-linecap="round"/>
+<path d="M278.06 565.34 250.64 555.6C244.11 553.28 240.12 548.77 238.67 542.08L211.56 389.92C210.04 382.61 212.89 377.89 220.13 375.76L253.81 367.87Z" fill="url(#side)"/>
+<path d="M371.22 362.82 419.2 356.93C420.77 339.25 427.42 322.2 439.14 305.78 412.53 312.79 389.89 331.81 371.22 362.82Z" fill="#f3e7cf"/>
+<path d="M293.5 569.07 433.76 551.84C446 550.34 454.69 539.21 453.19 526.98L433.7 368.26C432.2 356.03 421.07 347.34 408.84 348.84L268.58 366.06C256.35 367.56 247.65 378.69 249.15 390.92L268.64 549.64C270.14 561.87 281.27 570.57 293.5 569.07Z" fill="url(#front)"/>
+<g transform="matrix(.9227576 -.1133004 -.1133004 -.9227576 93.11667 767.8908)" fill="none" stroke="#d13a1f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<path d="M236 358H278V308H320V258H386"/>
+<path d="M360 230 388 258 360 286"/>
+</g>
+</g>
+</svg>
