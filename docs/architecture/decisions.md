@@ -91,8 +91,16 @@ Decided by Edward, 2026-09-19. Added to the home screen, Plazed opens full scree
 ### D13. The business confirms an order before the customer pays, unless it turns on auto confirm
 Decided by Edward, 2026-09-19. The customer taps Place order, the business confirms, then the customer pays. A business can switch on **auto confirm** in its settings: then Place order goes straight to payment with no waiting. Two-way door.
 - **Good:** nobody pays for food that has run out, so there are almost no refunds, which are slow and costly with mobile money. Busy, reliable businesses skip the wait with auto confirm.
-- **Bad:** a slow business keeps the customer waiting, so an unconfirmed order needs a time limit (proposed: 5 minutes, then it cancels and the customer is told). An order now has more states (placed, confirmed, paid, expired), which the order rules and tracking must handle. A business with auto confirm on must keep its menu honest about what is available.
+- **Bad:** a slow business keeps the customer waiting, so an unconfirmed order has a time limit: 5 minutes (Edward, 2026-09-19), then it cancels and the customer is told. An order now has more states (placed, confirmed, paid, expired), which the order rules and tracking must handle. A business with auto confirm on must keep its menu honest about what is available.
 - **Wallet (paying automatically from money kept in the app):** an idea only, no decision (Edward, 2026-09-19). Before it is ever built: a stored balance means Plazed holds customer money, which likely needs a Bank of Ghana licence (see O2) and runs against money going straight to the business.
+
+### D15. Browse freely on the web; sign in first in the installed app
+Decided by Edward, 2026-09-19. How people sign in (O1) is still open; this decides when.
+- **Web, phone and laptop:** anyone can open Plazed and look at everything (Feed, businesses, menus, dishes) without an account. Sign-in appears only when they do something that needs one: placing an order, adding to Favourites, messaging a business.
+- **Installed app:** a sign-in screen comes first and must be completed before the app opens.
+- **The same sign-in screens on both.** Edward will send their layout and steps.
+- **Good:** a shared `plazed.store/@name` link opens straight to the menu with no wall, which matters because most people arrive from shared links. Someone who installed the app has already chosen Plazed, so asking up front costs little and every later action just works.
+- **Bad:** two entry behaviours to build and test. "Installed app" needs a precise meaning: the home screen web app (D12, detectable because it runs in standalone mode) or only the store apps that come later (D1). Asking for sign-in before someone has seen anything can lose people who install out of curiosity.
 
 ---
 
@@ -132,14 +140,6 @@ Two-way door, as long as the rule holds.
 - **Bad:** costs rise steeply with traffic. Keeping to standard Next.js features means the app can move to containers on AWS or GCP, or to Cloudflare, when the bill justifies it. Latency from Accra to each host's nearest region has not been measured yet.
 - **The free plan cannot be used at launch.** Checked 2026-09-18: Vercel's own docs state the Hobby plan "restricts users to non-commercial, personal use only" ([Hobby plan](https://vercel.com/docs/plans/hobby)). Plazed takes money, so it needs Pro at $20 per developer per month before launch. The Hobby ceilings would bite anyway: 100GB data transfer, 1M edge requests and 5,000 image transformations per month, and a photo-heavy food app spends image transformations quickly (this is also why P7 moves images to a CDN). Vercel DNS and nameservers are free on every plan and are not part of this cost.
 
-### P9. Delivery: the business delivers first, a courier company second, our own riders last
-Plazed has no riders and no delivery company (Edward, 2026-09-19). Proposed in three stages:
-1. **Now: the business delivers**, with the rider it already uses, or the customer picks up. The business sets its fee by distance bands (for example up to 3 km, 3 to 6 km); Plazed measures the distance from the customer's pin and adds the fee before payment. The business taps "On the way" and "Delivered" so the customer can follow the order.
-2. **Next: book a courier from inside Plazed.** One tap sends a rider from a courier company to the business, and the quoted price becomes the delivery fee. **Yango Delivery** is the first candidate: it runs in Accra and Tema and offers business integrations. **Glovo** has a business API too, but it is also a food app competing for the same customers. **Uber Direct**: Uber runs rides in Accra, but I found nothing confirming Uber Direct delivery in Ghana (checked 2026-09-19). **Bolt Send** exists in Accra, but I found no public business API. Each needs a call with their sales team to confirm the API, prices and terms before any code.
-3. **At scale: Plazed's own rider network.** Recruiting, paying, insuring and handling disputes for riders is a company of its own; only when order volume justifies it.
-- **Good:** works on day one with no partner and no cost to Plazed; most small food businesses already deliver somehow. The code talks to "a delivery provider" through one interface, so stage 2 plugs in without rewriting orders.
-- **Bad:** in stage 1, delivery quality depends on each business, and live rider tracking on a map is not possible. Customers blame Plazed for late food either way.
-
 ---
 
 ## Open (decide before the step that needs it)
@@ -161,6 +161,19 @@ Prices checked 2026-09-17:
 
 - **Good:** most sign-ins cost nothing, and WhatsApp is on almost every customer's phone in Ghana. SMS spend shrinks to the fallback.
 - **Bad:** depends on Meta's rules and uptime (if WhatsApp changes its terms or goes down, the SMS fallback carries everything). Two sign-in paths to build and test instead of one.
+
+### O7. Delivery: who is responsible
+Edward, 2026-09-19: the customer must do nothing except order and receive the food, seeing only the delivery fee before placing the order (like KFC). **And Plazed must not be responsible for the delivery.** Plazed has no riders and no courier company. An earlier version (D14, Plazed books and pays the courier) was withdrawn the same day because it made Plazed responsible.
+Options:
+- **A. The business is responsible; Plazed books the rider for it (recommended).** When a business joins, it chooses how it delivers: its own rider, or a courier account (Yango Delivery first) connected to Plazed. When an order is paid, Plazed's system books the rider automatically on the business's behalf. The delivery fee is the business's own setting (by distance), paid to the business with the food money, and the business pays its rider or courier. Plazed's terms say delivery is between the business and the customer.
+  - **Good:** Plazed carries no delivery liability, no fee risk and holds no delivery money; no split payment needed; matches "money goes to the business". The customer still sees only a fee.
+  - **Bad:** each business must set up delivery when it joins; delivery quality varies by business; customers will still blame Plazed for late food, so Plazed needs ratings and a way to pause businesses that deliver badly. Needs a courier whose API allows booking on a business's own account.
+  - **Edward's objections (2026-09-19), so A is not accepted:** most businesses have never had online ordering or delivery; asking each to open and connect a courier account is friction that will stop them joining. And payments settle to the business later (Paystack does not pay out the same day), but riders expect to be paid on the spot.
+- **Ideas to weigh when this is picked up again:** (1) the business pays the rider at pickup from its own cash or MoMo, as many already do today, and the delivery fee reaches it with the food money at settlement; (2) a payment company that pays riders out instantly from the customer's payment (needs checking: which Ghana providers offer instant MoMo payouts, and at what cost); (3) Plazed holds one master courier account and bills businesses, which removes business setup but moves Plazed towards responsibility.
+- **Status: on hold (Edward, 2026-09-19).** Discuss again before any delivery code.
+- **B. Plazed contracts the courier (the withdrawn D14).** Simplest for businesses, but Plazed is responsible, carries fee risk and needs split payments.
+- **C. Pickup only at first.** No delivery problem at all, but it breaks "just get their food".
+- **Tracking (Edward, 2026-09-19):** a status line with no map at launch: Confirmed, Being prepared, On the way, Delivered, each with a notification. A live map only if the courier's API gives rider location.
 
 ### O2. Payments
 See `docs/planning/02-decisions-and-open-questions.md` (payment company and account setup options A and B). Option B needs legal advice about Bank of Ghana licensing. Whatever is chosen: every payment call must be **idempotent** (safe to retry without charging twice), and payment status must come from the payment company's webhook, never from the phone.
