@@ -6,7 +6,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
     <>
       {/* From 768px up the top bar carries the logo and the sidebar carries the tabs. */}
       <header className="sticky top-0 z-10 border-b border-line bg-cream pt-[env(safe-area-inset-top)] md:hidden">
-        <div className="flex h-16 items-center px-4">
+        <div className="flex h-13 items-center px-4">
           <Wordmark className="text-3xl" />
         </div>
         <HomeTabs />

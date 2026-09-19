@@ -21,7 +21,7 @@ From Edward's artwork, 2026-09-18. `PLAZED` in capitals, a high contrast didone 
 - Exact colours from Edward's artwork: letters `#101214`, green `#0F5D45`.
 - **Current state (2026-09-18):** done. The paths were taken exactly from Edward's vector PDF (`plazed-logo-cart.pdf`), cart Z included, and are drawn inline by the component, so the logo costs no font and no extra request. The same drawing is kept as a file at `apps/web/public/brand/wordmark.svg` for use outside the app. The Bodoni Moda stand in and its font download are gone.
 - The component takes a text size class and the logo is 1.3 times that size tall.
-- Sizes, chosen by Edward 2026-09-19 because the first size (26px tall) hid the cart handle and wheels on a phone: phone header `text-3xl` (39px tall), laptop top bar `text-2xl` (31px).
+- Sizes, chosen by Edward 2026-09-19 because the first size (26px tall) hid the cart handle and wheels on a phone: phone header `text-3xl` (39px tall) in a 52px row, cut from 64px on 2026-09-19 because it pushed the Feed tabs down, laptop top bar `text-2xl` (31px).
 - The phone home header (logo and Feed/Favourites tabs) is cream, not white, so the logo sits on a branded strip. On laptop that header is hidden: the logo is in the top bar and the tabs are sidebar rows.
 
 ## App icon
@@ -29,7 +29,7 @@ Edward's artwork, 2026-09-19 (`plazed-bag-chat.pdf`): a cream shopping bag shape
 - The yellow (`#FFD27A` to `#FFB627`) and the bag's cream and tan gradients exist only inside the icon, like the green in the wordmark. They are not interface colours.
 - Rebuilt by hand as SVG from the PDF's exact coordinates and gradients (MuPDF's automatic conversion turned the gradients into images).
 - Where it shows: browser tab (`src/app/icon.svg`, plus `src/app/favicon.ico` at 16, 32 and 48px for older browsers), iPhone home screen (`src/app/apple-icon.png`, 180px, square because iOS rounds the corners itself), Android home screen (`src/app/manifest.ts` pointing at `public/brand/icon-192.png` and `icon-512.png`). `public/brand/icon-square.svg` is the square master for app stores later.
-- Not shown next to the wordmark in the app; that is Edward's call.
+- It sits before the wordmark wherever the logo shows (Edward, 2026-09-19), at 1.25 times the text size, drawn from `public/brand/icon.svg` (a copy of `src/app/icon.svg`).
 
 Light theme only for now (see decision D6).
 
