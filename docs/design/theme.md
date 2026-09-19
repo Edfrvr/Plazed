@@ -6,7 +6,7 @@ Source: a reference image Edward shared (September 2026). Hex values were estima
 | Token | Hex | Use |
 |---|---|---|
 | `surface` | `#FFFFFF` | Background of every screen. The app is mainly white. |
-| `cream` | `#F2ECE6` | Brand color 1. Cards, search bar, list rows, soft backgrounds. |
+| `cream` | `#F2ECE6` | Brand color 1. Cards, search bar, list rows, soft backgrounds, the phone home header. |
 | `brand` | `#D13A1F` | Brand color 2. Main buttons, selected tab underline, selected nav icon, prices, liked heart. |
 | `accent` | `#0F5D45` | The green in the wordmark only: the square after the D and the cart's two wheels. Exact, taken from Edward's SVG (2026-09-18). |
 | `ink` | `#111111` | Main text (neutral, not a brand color). |
@@ -20,7 +20,9 @@ From Edward's artwork, 2026-09-18. `PLAZED` in capitals, a high contrast didone 
 - One component draws it everywhere: `src/components/wordmark.tsx`. Changing the logo is one edit.
 - Exact colours from Edward's artwork: letters `#101214`, green `#0F5D45`.
 - **Current state (2026-09-18):** done. The paths were taken exactly from Edward's vector PDF (`plazed-logo-cart.pdf`), cart Z included, and are drawn inline by the component, so the logo costs no font and no extra request. The same drawing is kept as a file at `apps/web/public/brand/wordmark.svg` for use outside the app. The Bodoni Moda stand in and its font download are gone.
-- The component takes a text size class (`text-xl`) and the logo is 1.3 times that size tall.
+- The component takes a text size class and the logo is 1.3 times that size tall.
+- Sizes, chosen by Edward 2026-09-19 because the first size (26px tall) hid the cart handle and wheels on a phone: phone header `text-3xl` (39px tall), laptop sidebar `text-2xl` (31px, the most the 192px sidebar fits).
+- The phone home header (logo and Feed/Favourites tabs) is cream, not white, so the logo sits on a branded strip. On laptop the header stays white, since the logo moves to the sidebar. Edward is bringing an icon to sit with the wordmark.
 
 Light theme only for now (see decision D6).
 

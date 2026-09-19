@@ -15,7 +15,7 @@ export function SideNav() {
       className="sticky top-0 hidden h-dvh w-48 shrink-0 flex-col gap-6 py-6 md:flex lg:w-56"
     >
       <Link href="/" className="px-3">
-        <Wordmark className="text-xl" />
+        <Wordmark className="text-2xl" />
       </Link>
       <ul className="flex flex-col gap-1">
         {SIDE_ITEMS.map(({ href, label, icon: Icon, isActive }) => {

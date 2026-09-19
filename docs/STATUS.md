@@ -65,16 +65,18 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 
 ## Logo (2026-09-18)
 - The real wordmark is in: the cart Z with its handle and two green wheels, and the green square after the D. Paths taken exactly from Edward's vector PDF, drawn inline by `src/components/wordmark.tsx` (no font, no extra request). A standalone copy is at `apps/web/public/brand/wordmark.svg`. The Bodoni Moda stand in is removed.
+- 2026-09-19: Edward found it plain at 26px. The logo is now 1.5 times bigger in the phone header (39px tall) and 1.2 times in the laptop sidebar, and the phone home header is cream. Edward is bringing an icon or symbol to go with it.
 
 ## Next chat: start here
 1. **Step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
 
 ## Waiting on Edward
-1. **Feedback on the Feed, Favourites, the business page and the cart** as built
-2. Exact hex codes for cream and red (current ones are estimates)
-3. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
-4. P5 (database): Fable is unavailable; decide before sign-in and real data (after step 6)
-5. O1 (sign-in): yes or no on the WhatsApp first, SMS fallback approach
+1. **An icon or symbol for the logo.** Save it to disk (`apps/web/public/brand/`), not pasted into chat. It also becomes the app icon and browser tab icon.
+2. **Feedback on the Feed, Favourites, the business page and the cart** as built
+3. Exact hex codes for cream and red (current ones are estimates)
+4. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
+5. P5 (database): Fable is unavailable; decide before sign-in and real data (after step 6)
+6. O1 (sign-in): yes or no on the WhatsApp first, SMS fallback approach
 
 ## Next (agreed build order)
 1. ~~App shell, theme, bottom navigation~~ (done)
