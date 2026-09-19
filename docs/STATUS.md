@@ -69,13 +69,15 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 - 2026-09-19: Edward's app icon (bag with a chat tail, rising arrow, speed lines) is in on a Plazed red background: browser tab, iPhone and Android home screen. It also sits before the PLAZED wordmark in the phone header and laptop top bar, and the phone logo row is 20% shorter (52px). Details in `docs/design/theme.md`.
 - 2026-09-19: Plazed is a PWA (decision D12). Added to the home screen it opens full screen as its own app. Still to do: a Share button for business links and an iPhone install hint (both need Edward's layout), then order notifications with step 6.
 - 2026-09-19: the phone navigation pill and Search circle are now solid white with a soft shadow (no border), from a reference Edward sent.
+- 2026-09-19: **Share button** next to Add to Favourites on the business page (`src/components/business/share-button.tsx`). Phone share menu, or copies the link on browsers without one. Always shares `plazed.store/@username`. The iPhone install hint is shelved by Edward.
+- 2026-09-19: the installed app **opens on Plazed red with the icon** instead of a white screen, on Android (manifest `background_color`) and iPhone (13 startup images in `public/brand/splash/`, made by `apps/web/scripts/make-splash.mjs`). Not yet seen on a real phone: Edward should remove Plazed from the home screen, add it again, and open it, since both phones cache the old opening screen.
 
 ## Next chat: start here
-1. If Edward has sent layouts for the PWA Share button and iPhone install hint (D12), build those first; they are small.
-2. **Step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
+1. **Step 6, checkout and order tracking.** Edward's direction (2026-09-19): delivery address from the phone's location or typed in; checkout fields as proposed (phone, note, payment method, Pay). Order flow is D13: the business confirms, then the customer pays, unless the business turns on auto confirm; unconfirmed orders expire. Delivery is P9 (the business delivers first, a courier company like Yango later), waiting on Edward's yes.
+2. Step 6 rules: the screens still need Edward's layout (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
 
 ## Waiting on Edward
-1. **Layouts for the PWA's Share button and iPhone install hint** (D12)
+1. **Step 6:** a yes on P9 (delivery), the time limit for unconfirmed orders (5 minutes proposed), and layouts for the checkout and tracking screens. Payment company (O2) still open. The wallet is an idea only, no decision (D13).
 2. **Feedback on the Feed, Favourites, the business page and the cart** as built
 3. Exact hex codes for cream and red (current ones are estimates)
 4. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`

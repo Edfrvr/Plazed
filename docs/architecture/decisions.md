@@ -86,6 +86,13 @@ Decided by Edward, 2026-09-19. Added to the home screen, Plazed opens full scree
 - **Good:** feels like an app with no store approval, no store fees and no install size; updates reach everyone the moment they deploy. It is the path to order notifications: web push works on Android and, per the Next.js 16 PWA guide, on iPhone from iOS 16.4 but only for apps added to the home screen. Browsers offer to install without offline support, so none is needed yet.
 - **Bad:** in app mode there is no browser back button and no address bar. Every screen needs its own way back, and customers cannot copy a business's `@username` link, so a Share button is needed. iPhone never prompts to install; customers must find Share, then Add to Home Screen, so an iPhone only install hint is needed. Web push on iPhone is less reliable than native push, which is part of why native apps still come later.
 - **Rolled out in steps:** (1) app mode and the iPhone name and status bar, done 2026-09-19; (2) order notifications with step 6; (3) an offline copy of the app shell for weak connections. The Share button and the iPhone install hint are screens, so their layout waits for Edward.
+- **Update 2026-09-19:** the Share button is built, next to Add to Favourites on the business page (Edward's placement). It opens the phone's own share menu, or copies the link where there is none, and always shares `https://plazed.store/@username` (the apex, per D8) whatever address the app was opened on. The iPhone install hint is shelved by Edward for now. The installed app now opens on a red screen with the icon instead of white (see `docs/design/theme.md`).
+
+### D13. The business confirms an order before the customer pays, unless it turns on auto confirm
+Decided by Edward, 2026-09-19. The customer taps Place order, the business confirms, then the customer pays. A business can switch on **auto confirm** in its settings: then Place order goes straight to payment with no waiting. Two-way door.
+- **Good:** nobody pays for food that has run out, so there are almost no refunds, which are slow and costly with mobile money. Busy, reliable businesses skip the wait with auto confirm.
+- **Bad:** a slow business keeps the customer waiting, so an unconfirmed order needs a time limit (proposed: 5 minutes, then it cancels and the customer is told). An order now has more states (placed, confirmed, paid, expired), which the order rules and tracking must handle. A business with auto confirm on must keep its menu honest about what is available.
+- **Wallet (paying automatically from money kept in the app):** an idea only, no decision (Edward, 2026-09-19). Before it is ever built: a stored balance means Plazed holds customer money, which likely needs a Bank of Ghana licence (see O2) and runs against money going straight to the business.
 
 ---
 
@@ -124,6 +131,14 @@ Two-way door, as long as the rule holds.
 - **Good:** zero setup, preview links for every change, fast.
 - **Bad:** costs rise steeply with traffic. Keeping to standard Next.js features means the app can move to containers on AWS or GCP, or to Cloudflare, when the bill justifies it. Latency from Accra to each host's nearest region has not been measured yet.
 - **The free plan cannot be used at launch.** Checked 2026-09-18: Vercel's own docs state the Hobby plan "restricts users to non-commercial, personal use only" ([Hobby plan](https://vercel.com/docs/plans/hobby)). Plazed takes money, so it needs Pro at $20 per developer per month before launch. The Hobby ceilings would bite anyway: 100GB data transfer, 1M edge requests and 5,000 image transformations per month, and a photo-heavy food app spends image transformations quickly (this is also why P7 moves images to a CDN). Vercel DNS and nameservers are free on every plan and are not part of this cost.
+
+### P9. Delivery: the business delivers first, a courier company second, our own riders last
+Plazed has no riders and no delivery company (Edward, 2026-09-19). Proposed in three stages:
+1. **Now: the business delivers**, with the rider it already uses, or the customer picks up. The business sets its fee by distance bands (for example up to 3 km, 3 to 6 km); Plazed measures the distance from the customer's pin and adds the fee before payment. The business taps "On the way" and "Delivered" so the customer can follow the order.
+2. **Next: book a courier from inside Plazed.** One tap sends a rider from a courier company to the business, and the quoted price becomes the delivery fee. **Yango Delivery** is the first candidate: it runs in Accra and Tema and offers business integrations. **Glovo** has a business API too, but it is also a food app competing for the same customers. **Uber Direct**: Uber runs rides in Accra, but I found nothing confirming Uber Direct delivery in Ghana (checked 2026-09-19). **Bolt Send** exists in Accra, but I found no public business API. Each needs a call with their sales team to confirm the API, prices and terms before any code.
+3. **At scale: Plazed's own rider network.** Recruiting, paying, insuring and handling disputes for riders is a company of its own; only when order volume justifies it.
+- **Good:** works on day one with no partner and no cost to Plazed; most small food businesses already deliver somehow. The code talks to "a delivery provider" through one interface, so stage 2 plugs in without rewriting orders.
+- **Bad:** in stage 1, delivery quality depends on each business, and live rider tracking on a map is not possible. Customers blame Plazed for late food either way.
 
 ---
 
