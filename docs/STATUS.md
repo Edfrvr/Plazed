@@ -66,6 +66,7 @@ Layout from Edward: tapping a dish slides a panel up over the menu; the order sh
 ## Logo (2026-09-18)
 - The real wordmark is in: the cart Z with its handle and two green wheels, and the green square after the D. Paths taken exactly from Edward's vector PDF, drawn inline by `src/components/wordmark.tsx` (no font, no extra request). A standalone copy is at `apps/web/public/brand/wordmark.svg`. The Bodoni Moda stand in is removed.
 - 2026-09-19: Edward found it plain at 26px. The logo is now 1.5 times bigger in the phone header (39px tall) and 1.2 times in the laptop sidebar, and the phone home header is cream. Edward is bringing an icon or symbol to go with it.
+- 2026-09-19: the phone navigation pill and Search circle are now solid white with a soft shadow (no border), from a reference Edward sent.
 
 ## Next chat: start here
 1. **Step 6, checkout and order tracking.** Needs a layout from Edward first (lessons.md). Payment is O2 and is still open; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.

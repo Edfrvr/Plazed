@@ -61,8 +61,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 export function BottomNav() {
   const pathname = usePathname();
   const hidden = useScrollingDown();
-  // Half transparent, with a blur so names and prices behind it never muddy the labels.
-  const surface = "rounded-full border border-line bg-cream/50 backdrop-blur-lg";
+  // Solid white lifted by a soft shadow, so what scrolls behind never muddies the labels.
+  const surface = "rounded-full bg-surface shadow-[0_6px_28px_rgb(0_0_0/0.12)]";
 
   return (
     <nav
