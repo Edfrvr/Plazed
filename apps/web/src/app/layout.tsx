@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import { splashFile, splashScreens } from "@/lib/splash-screens";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +14,16 @@ export const metadata: Metadata = {
     template: "%s | Plazed",
   },
   description: "Order from the food spots you already love.",
-  // iPhone: the name under the home screen icon, and dark status bar text on white.
-  appleWebApp: { title: "Plazed", statusBarStyle: "default" },
+  // iPhone: the name under the home screen icon, dark status bar text on white,
+  // and the red opening screen with the icon instead of a blank white one.
+  appleWebApp: {
+    title: "Plazed",
+    statusBarStyle: "default",
+    startupImage: splashScreens.map((screen) => ({
+      url: splashFile(screen),
+      media: `(device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: portrait)`,
+    })),
+  },
 };
 
 export const viewport: Viewport = {

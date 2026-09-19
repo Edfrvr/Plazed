@@ -15,7 +15,7 @@ export function FavouriteButton({ added }: { added: boolean }) {
       type="button"
       aria-pressed={inFavourites}
       onClick={() => setInFavourites((was) => !was)}
-      className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-semibold ${
+      className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border text-[15px] font-semibold ${
         inFavourites ? "border-line bg-cream text-ink" : "border-brand bg-brand text-white"
       }`}
     >

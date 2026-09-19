@@ -30,6 +30,7 @@ Edward's artwork, 2026-09-19 (`plazed-bag-chat.pdf`): a cream shopping bag shape
 - Rebuilt by hand as SVG from the PDF's exact coordinates and gradients (MuPDF's automatic conversion turned the gradients into images).
 - Where it shows: browser tab (`src/app/icon.svg`, plus `src/app/favicon.ico` at 16, 32 and 48px for older browsers), iPhone home screen (`src/app/apple-icon.png`, 180px, square because iOS rounds the corners itself), Android home screen (`src/app/manifest.ts` pointing at `public/brand/icon-192.png` and `icon-512.png`). `public/brand/icon-square.svg` is the square master for app stores later.
 - It sits before the wordmark wherever the logo shows (Edward, 2026-09-19), at 1.25 times the text size, drawn from `public/brand/icon.svg` (a copy of `src/app/icon.svg`).
+- Opening screen (Edward, 2026-09-19): the installed app opens on Plazed red with the icon artwork in the middle, never a blank white screen. Android builds it from `background_color` in `src/app/manifest.ts` and the 512px icon. iPhone needs one image per screen size: `public/brand/splash/`, drawn by `apps/web/scripts/make-splash.mjs` from `icon-square.svg` (artwork at 40% of the screen width) for the iPhones listed in `src/lib/splash-screens.ts`. A new iPhone size means a new row there and a rerun of the script.
 
 Light theme only for now (see decision D6).
 

@@ -13,7 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
+    // Android draws the opening screen from this and the 512px icon.
+    background_color: "#D13A1F",
     theme_color: "#ffffff",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
