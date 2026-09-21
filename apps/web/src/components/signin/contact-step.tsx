@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { AppleMark, GoogleMark } from "./brand-marks";
+import { CodeSheet } from "./code-sheet";
 import { PlazedName } from "../wordmark";
 
 /** Ghana mobile numbers are nine digits after the country code. */
@@ -12,6 +13,11 @@ const DIGITS = 9;
 
 function onlyDigits(value: string): string {
   return value.replace(/\D/g, "").replace(/^0+/, "").slice(0, DIGITS);
+}
+
+/** 241234567 reads as 24 123 4567 while it is being typed. */
+function grouped(contact: string): string {
+  return [contact.slice(0, 2), contact.slice(2, 5), contact.slice(5)].filter(Boolean).join(" ");
 }
 
 /**
@@ -22,6 +28,7 @@ function onlyDigits(value: string): string {
  */
 export function ContactStep({ mode }: { mode: "create" | "login" }) {
   const [contact, setContact] = useState("");
+  const [codeShown, setCodeShown] = useState(false);
   const ready = contact.length === DIGITS;
 
   return (
@@ -54,7 +61,7 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
           autoComplete="tel-national"
           aria-label="Contact"
           placeholder="24 123 4567"
-          value={contact}
+          value={grouped(contact)}
           onChange={(event) => setContact(onlyDigits(event.target.value))}
           className="min-w-0 flex-1 bg-transparent text-[17px] font-medium outline-none placeholder:text-muted"
         />
@@ -63,6 +70,7 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
       <button
         type="button"
         disabled={!ready}
+        onClick={() => setCodeShown(true)}
         className="mt-3 min-h-14 rounded-full bg-brand text-[17px] font-semibold text-white disabled:bg-line disabled:text-muted"
       >
         Continue
@@ -92,6 +100,8 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
           <GoogleMark className="size-6" />
         </button>
       </div>
+
+      <CodeSheet open={codeShown} onClose={() => setCodeShown(false)} contact={contact} />
     </main>
   );
 }

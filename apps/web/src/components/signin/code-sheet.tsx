@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import { CircleQuestionMark, X } from "lucide-react";
+import { Sheet } from "../sheet";
+import { SUPPORT_WHATSAPP } from "@/data/support";
+
+const LENGTH = 6;
+
+/** 241234567 reads back as +233 24 123 4567. */
+function readable(contact: string): string {
+  return `+233 ${contact.slice(0, 2)} ${contact.slice(2, 5)} ${contact.slice(5)}`;
+}
+
+/**
+ * The code step, from Edward's reference (2026-09-20): it slides up over the
+ * contact screen, the code is typed into six boxes, and the question mark
+ * leads to support. There is nothing to reset, because there is no password
+ * (D16), so help means talking to a person.
+ */
+export function CodeSheet({
+  open,
+  onClose,
+  contact,
+}: {
+  open: boolean;
+  onClose: () => void;
+  contact: string;
+}) {
+  const [code, setCode] = useState("");
+  const [helpShown, setHelpShown] = useState(false);
+
+  function close() {
+    setCode("");
+    setHelpShown(false);
+    onClose();
+  }
+
+  return (
+    <Sheet open={open} onClose={close} label="Verify it's you">
+      <div className="px-5 pt-5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            aria-label={helpShown ? "Back to the code" : "Get help"}
+            aria-pressed={helpShown}
+            onClick={() => setHelpShown((shown) => !shown)}
+            className="flex size-11 items-center justify-center rounded-full text-muted"
+          >
+            <CircleQuestionMark aria-hidden className="size-6" />
+          </button>
+          <h2 className="text-lg font-bold">{helpShown ? "Get help" : "Verify it's you"}</h2>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={close}
+            className="flex size-11 items-center justify-center rounded-full bg-cream text-ink"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+
+        {helpShown ? (
+          <div className="py-5">
+            <p className="text-[15px] leading-relaxed text-muted">
+              Trouble with your number, or not getting the code? Message Plazed and a person will
+              sort it out.
+            </p>
+            {SUPPORT_WHATSAPP && (
+              <a
+                href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+                className="mt-4 flex min-h-13 items-center justify-center rounded-full bg-brand px-6 text-[17px] font-semibold text-white"
+              >
+                Message Plazed
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="py-5">
+            <p className="text-[15px] text-muted">
+              Enter the 6-digit code we sent to {readable(contact)}.
+            </p>
+
+            <label className="relative mt-5 flex gap-2">
+              <span className="sr-only">6-digit code</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={LENGTH}
+                autoFocus
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, LENGTH))}
+                className="absolute inset-0 w-full text-transparent caret-transparent opacity-0"
+              />
+              {Array.from({ length: LENGTH }, (_, box) => (
+                <span
+                  key={box}
+                  aria-hidden
+                  className={`flex h-14 flex-1 items-center justify-center rounded-xl text-2xl font-semibold ${
+                    box === code.length ? "bg-cream ring-2 ring-brand" : "bg-cream"
+                  }`}
+                >
+                  {code[box] ?? ""}
+                </span>
+              ))}
+            </label>
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
