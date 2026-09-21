@@ -169,6 +169,29 @@ Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders nee
 
 ## Proposed (recommended, needs a yes)
 
+### P10. Customers with public profiles: this reverses D17, and the `@name` namespace is the problem
+Raised 2026-09-21. Edward chose a Profile header carrying a photo, an `@username`, a location, a joined date and a **followers** count. D17, decided the same day, says customers have no username precisely so that `plazed.store/@name` keeps meaning "a business" (D8). Its own downside line says: "If customer profiles ever become public, this has to be revisited." This is that moment, so it is written down rather than built quietly.
+
+The Profile screen is built and live with everything that is real today (avatar initials, name, phone, joined date, the two buttons, and the Menu). The three fields below are not invented in the meantime, because the product rule is that everything looks real and a made up handle is the opposite.
+
+**What each one actually needs:**
+- **`@username`**: a column, a uniqueness rule, and an answer to the namespace question below. Cheap as a column, expensive as a decision.
+- **Followers**: a way for one person to follow another, which does not exist. Favourites is a customer following a *business*, which is a different relationship and already built. A customer's follower count implies customer to customer following, a privacy model, and a blocking story.
+- **Location**: a column, and under Ghana's Data Protection Act (O5) a stated reason on the screen that asks for it.
+
+**The namespace question, which is the only expensive part.** Three ways:
+1. **One namespace, first come first served.** A customer could take `kfc`, and every business signing up has to lose a name to a customer who is not using it. Reserved lists for millions of customers is the thing D17 was written to avoid.
+2. **Two namespaces (recommended).** Businesses keep `plazed.store/@name`, which is the product. Customers get a handle that lives somewhere else, for example `plazed.store/u/name`, so the same word can be a customer and a business without collision.
+3. **Display handle only, not a link.** Customers pick a handle shown on their own Profile, and nothing points at them. No collision, and no public page either, which makes the followers count meaningless.
+
+- **Good (2):** D8 and D17 both survive. Shared business links keep working exactly as they do, and a customer handle can never take a business name.
+- **Bad (2):** two URL shapes to explain, and a customer profile that is not at the "nice" address. Anyone expecting `plazed.store/@kofi` to be a person will be surprised.
+
+**Door:** one way. Handles end up in URLs, in shared links, in screenshots and in people's memory.
+**Trigger:** the first customer handle that collides with a business name, and the first shared link to a customer.
+**Cost then:** a rewrite of the link scheme, which is the product. D8 says shared business links are the thing Plazed sells; changing what `/@name` means after businesses have printed it is not a migration, it is breaking every link that exists.
+**Guard now:** nothing has been added to the schema. `accounts` has no username and no location column, so there is no half-built version of this to unpick. The Profile screen shows only what it holds, so choosing option 2 or 3 later costs a migration and a component, not a rewrite.
+
 ### P6. Feed built per area, not per user, at first
 Food is local, so the Feed is built for a map area (a geographic cell around the customer), ranked by recency, popularity and distance, and cached. Two-way door.
 - **Good:** thousands of customers in the same area share one cached feed, so it stays cheap and fast at huge scale. Simple to build.

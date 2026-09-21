@@ -10,6 +10,8 @@ export type Account = {
   /** YYYY-MM-DD. */
   birthday: string | null;
   email: string | null;
+  /** When the account was made, for "Joined ..." on Profile. */
+  createdAt: Date;
 };
 
 type Row = {
@@ -19,6 +21,7 @@ type Row = {
   birthday: string | null;
   name: string | null;
   email: string | null;
+  created_at: Date;
 };
 
 function toAccount(row: Row): Account {
@@ -29,13 +32,15 @@ function toAccount(row: Row): Account {
     name: row.name,
     birthday: row.birthday,
     email: row.email,
+    createdAt: row.created_at,
   };
 }
 
 // A birthday is a day, not a moment. Read as a date, the driver turns it into
 // midnight in the server's own timezone, which can land on the day before. Read
 // as text, the day stays the day the customer chose.
-const COLUMNS = "id, phone, phone_verified_at, birthday::text as birthday, name, email";
+const COLUMNS =
+  "id, phone, phone_verified_at, birthday::text as birthday, name, email, created_at";
 
 export async function findAccountByPhone(phone: string): Promise<Account | null> {
   const rows = await read<Row>(`select ${COLUMNS} from accounts where phone = $1`, [phone]);
