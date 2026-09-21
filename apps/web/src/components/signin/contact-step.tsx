@@ -9,7 +9,6 @@ import { CodeSheet } from "./code-sheet";
 import { CountrySheet } from "./country-sheet";
 import { homeCountry } from "@/data/countries";
 import { Dots } from "../dots";
-import { useKeyboardCover } from "@/lib/use-keyboard-cover";
 import { PlazedName } from "../wordmark";
 
 // Shortest and longest a national number runs to anywhere in the world.
@@ -34,25 +33,16 @@ function grouped(contact: string): string {
 export function ContactStep({ mode }: { mode: "create" | "login" }) {
   const [contact, setContact] = useState("");
   const [codeShown, setCodeShown] = useState(false);
-  const keyboardCover = useKeyboardCover();
   const [sending, setSending] = useState(false);
   const [country, setCountry] = useState(homeCountry);
   const [countryShown, setCountryShown] = useState(false);
   const ready = contact.length >= SHORTEST;
 
   return (
-    <main
-      style={
-        keyboardCover > 0
-          ? {
-              // min-h-dvh would otherwise hold the screen at full height and
-              // leave the buttons behind the keyboard.
-              height: `calc(100dvh - ${keyboardCover}px)`,
-              minHeight: `calc(100dvh - ${keyboardCover}px)`,
-            }
-          : undefined
-      }
-      className="mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    // The screen never resizes for the keyboard: the keyboard simply covers the
+    // bottom of it, hiding Apple and Google. Shrinking the screen instead made
+    // Continue jump as the keyboard came and went (Edward, 2026-09-21).
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="flex items-center">
         <Link
           href="/signin"
