@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleQuestionMark, X } from "lucide-react";
 import { Sheet } from "../sheet";
@@ -29,6 +29,7 @@ export function CodeSheet({
   contact: string;
 }) {
   const router = useRouter();
+  const codeRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [helpShown, setHelpShown] = useState(false);
 
@@ -38,10 +39,22 @@ export function CodeSheet({
     if (code.length === LENGTH) router.push("/signin/name");
   }, [code, router]);
 
+  // The sheet arrives ready to type: the number pad up and the cursor in the
+  // first box. The microtask waits for the dialog to be open, since focus in a
+  // closed dialog is dropped, while staying in the tap that opened it, which
+  // is what phones require before they raise the keyboard.
+  useEffect(() => {
+    if (open) queueMicrotask(() => codeRef.current?.focus());
+  }, [open]);
+
+  // Emptying the boxes while the sheet is still sliding away makes them flash,
+  // so it waits for the sheet to be gone (its slide is 300ms).
   function close() {
-    setCode("");
-    setHelpShown(false);
     onClose();
+    window.setTimeout(() => {
+      setCode("");
+      setHelpShown(false);
+    }, 300);
   }
 
   return (
@@ -96,7 +109,7 @@ export function CodeSheet({
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={LENGTH}
-                autoFocus
+                ref={codeRef}
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, LENGTH))}
                 className="absolute inset-0 w-full text-transparent caret-transparent opacity-0"
