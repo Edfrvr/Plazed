@@ -132,9 +132,20 @@ An account is now a row in Postgres, and the screens that used to walk straight 
 - **Daily backup** (`packages/db/scripts/backup.mjs`, or `npm run backup --workspace @plazed/db`), registered as the Windows task **"Plazed database backup"** at 01:30 daily, writing to `C:/Users/HP/PlazedBackups`, keeping the last 14 and logging every run to `backup.log`. Proven by running it unattended, not only by hand. It is honest about what it is: a laptop that has to be switched on. It stops mattering the day Supabase Pro is turned on, which is the first real paid order.
   - It failed silently three times first. Under the Windows scheduler there is no console, and a failed write to stdout arrives as an error event on the stream rather than as something a try/catch around the write could ever catch. Two lines at the top of the script fix it and say why.
 
+## Live in production (2026-09-21)
+`plazed.store` runs on the real Supabase database. Proven, not assumed: a request to the live site created a real verification code row in Ireland with the caller's address recorded for the rate limit, and the row was then deleted so production starts empty.
+
+**The deploy failed twice first, and neither cause was visible locally.**
+1. `apps/web` imported `@plazed/auth`, `@plazed/core` and `@plazed/db` while declaring none of them. It resolved on a laptop only because npm workspaces puts every package in the shared root folder and Node walks up to find it. Fixed by declaring them. Real bug, but not the cause.
+2. **The actual cause:** Next does not compile anything inside `node_modules`, our packages live there as workspace links, and their entry point is a `.ts` file. A file Next will not compile is a file it will not resolve, which arrives as "module not found" with nothing in it about TypeScript. Turbopack usually detects workspace packages and handles it, which is why every local build passed, but that detection does not happen on Vercel. Fixed with `transpilePackages` in `apps/web/next.config.ts`.
+
+**Lint, type check, build and two clean installs from the lockfile all passed locally through both failures.** For anything about how packages are wired together, the deploy is the only real test. In `tasks/lessons.md`.
+
+**Vercel has `DATABASE_URL` (transaction pooler, 6543) and `AUTH_CODE_SECRET` set** (Edward, 2026-09-21).
+
 ## Loose ends from this, in the order they matter
 1. **The database password is in the chat log** of the session that set this up. Edward's call (2026-09-21) was to use it now and rotate later. **Rotate it in Supabase before anyone real signs up**, then update `.env.supabase.local` and the Vercel variable.
-2. **Vercel still has no database.** Two environment variables to set: `DATABASE_URL` (the transaction pooler, port 6543) and `AUTH_CODE_SECRET` (generated, sitting in `.env.supabase.local` as `VERCEL_AUTH_CODE_SECRET`, deliberately different from the local one). Until then the deployed site has sign-in screens with nothing behind them.
+2. ~~Vercel environment variables~~ (done 2026-09-21). **But the production `AUTH_CODE_SECRET` was printed into the same chat log as the password**, so rotate both together, not just the password.
 3. **Verify Supabase's certificate** properly before taking money.
 
 ## Next chat: start here
