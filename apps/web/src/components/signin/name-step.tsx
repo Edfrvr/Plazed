@@ -21,7 +21,7 @@ export function NameStep() {
           <SetupButton
             label="Next"
             disabled={name.trim().length < 2}
-            onClick={() => router.push("/signin/username")}
+            onClick={() => router.push("/signin/birthday")}
           />
         }
       >

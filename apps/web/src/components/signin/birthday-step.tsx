@@ -6,14 +6,11 @@ import { HelpSheet } from "./help-sheet";
 import { TermsSheet } from "./terms-sheet";
 import { SetupButton, SetupStep, fieldClass } from "./setup-step";
 
-const YOUNGEST = 13; // under this, an account is not offered at all
-
-function isOldEnough(birthday: string): boolean {
+// No minimum age for now (Edward, 2026-09-21). Selling anything age limited
+// later, such as alcohol, would mean adding one here.
+function isRealDate(birthday: string): boolean {
   const born = new Date(birthday);
-  if (Number.isNaN(born.getTime())) return false;
-  const oldest = new Date();
-  oldest.setFullYear(oldest.getFullYear() - YOUNGEST);
-  return born <= oldest;
+  return !Number.isNaN(born.getTime()) && born <= new Date();
 }
 
 /** Last screen of setup: the birthday, then the terms (Edward, 2026-09-21). */
@@ -27,12 +24,12 @@ export function BirthdayStep() {
     <>
       <SetupStep
         title="What's your birthday?"
-        explain="It keeps Plazed for the right ages, and your treats come on the day."
+        explain="So there is something waiting for you on the day."
         onHelp={() => setHelpShown(true)}
         action={
           <SetupButton
             label="Continue"
-            disabled={!isOldEnough(birthday)}
+            disabled={!isRealDate(birthday)}
             onClick={() => setTermsShown(true)}
           />
         }
