@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { LaunchScreen } from "@/components/launch-screen";
 import { AppGate } from "@/components/signin/app-gate";
+import { TapFeedback } from "@/components/tap-feedback";
 import { splashFile, splashScreens } from "@/lib/splash-screens";
 import "./globals.css";
 
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         <LaunchScreen />
         <AppGate />
+        <TapFeedback />
         {children}
       </body>
     </html>

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { AppleMark, GoogleMark } from "./brand-marks";
 import { CodeSheet } from "./code-sheet";
+import { Dots } from "../dots";
+import { useKeyboardCover } from "@/lib/use-keyboard-cover";
 import { PlazedName } from "../wordmark";
 
 /** Ghana mobile numbers are nine digits after the country code. */
@@ -29,10 +31,23 @@ function grouped(contact: string): string {
 export function ContactStep({ mode }: { mode: "create" | "login" }) {
   const [contact, setContact] = useState("");
   const [codeShown, setCodeShown] = useState(false);
+  const keyboardCover = useKeyboardCover();
+  const [sending, setSending] = useState(false);
   const ready = contact.length === DIGITS;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    <main
+      style={
+        keyboardCover > 0
+          ? {
+              // min-h-dvh would otherwise hold the screen at full height and
+              // leave the buttons behind the keyboard.
+              height: `calc(100dvh - ${keyboardCover}px)`,
+              minHeight: `calc(100dvh - ${keyboardCover}px)`,
+            }
+          : undefined
+      }
+      className="mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="flex items-center">
         <Link
           href="/signin"
@@ -69,11 +84,16 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
 
       <button
         type="button"
-        disabled={!ready}
-        onClick={() => setCodeShown(true)}
+        disabled={!ready || sending}
+        onClick={() => {
+          // The dots run until the code step has slid into place.
+          setSending(true);
+          setCodeShown(true);
+          window.setTimeout(() => setSending(false), 400);
+        }}
         className="mt-3 min-h-14 rounded-full bg-brand text-[17px] font-semibold text-white disabled:bg-line disabled:text-muted"
       >
-        Continue
+        {sending ? <Dots label="Sending your code" /> : "Continue"}
       </button>
 
       <p className="mt-3 text-center text-[13px] leading-snug text-muted">

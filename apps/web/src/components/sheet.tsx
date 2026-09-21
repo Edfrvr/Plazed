@@ -1,39 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useKeyboardCover } from "@/lib/use-keyboard-cover";
 
-/**
- * How much of the screen the phone's keyboard is covering. On iPhone the page
- * keeps its full height when the keyboard opens, so a sheet sitting at the
- * bottom ends up behind it; this is what lifts it clear.
- */
-function useKeyboardCover(): number {
-  const [cover, setCover] = useState(0);
-
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-
-    const measure = () =>
-      setCover(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop));
-
-    measure();
-    viewport.addEventListener("resize", measure);
-    viewport.addEventListener("scroll", measure);
-    return () => {
-      viewport.removeEventListener("resize", measure);
-      viewport.removeEventListener("scroll", measure);
-    };
-  }, []);
-
-  return cover;
-}
-
-/**
- * A panel that slides up from the bottom. Built on the browser's own dialog so
- * Escape, focus trapping and the backdrop behave correctly without us
- * reimplementing them.
- */
 export function Sheet({
   open,
   onClose,
@@ -57,6 +26,11 @@ export function Sheet({
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) {
+      // Put the keyboard away first, so it and the sheet leave together
+      // instead of one after the other.
+      if (dialog.contains(document.activeElement)) {
+        (document.activeElement as HTMLElement).blur();
+      }
       closedByUs.current = true;
       dialog.close();
     }
@@ -85,8 +59,8 @@ export function Sheet({
         floating with the page showing underneath.
       */}
       <div
-        className="pb-[calc(1rem+env(safe-area-inset-bottom))]"
-        style={keyboardCover ? { paddingBottom: keyboardCover + 16 } : undefined}
+        className="pb-[calc(1rem+env(safe-area-inset-bottom))] transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={keyboardCover > 0 ? { paddingBottom: keyboardCover + 16 } : undefined}
       >
         {children}
       </div>

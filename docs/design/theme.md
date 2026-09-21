@@ -52,3 +52,11 @@ Light theme only for now (see decision D6).
 - Respect phone safe areas (notch and home bar) with `env(safe-area-inset-*)`.
 - Font: Geist (Next.js default) until Edward picks one.
 - Nothing in the UI may read as demo, test or placeholder.
+
+## Touch and motion (Edward, 2026-09-21)
+- **Every tappable thing dims to 80% while it is held** (`globals.css`), so a tap is visibly felt.
+- **A short buzz under the finger** where the phone allows it (`src/components/tap-feedback.tsx`). Android can do this from the web; iPhone cannot, and only the App Store app (D1) will buzz there. The one iPhone trick that existed (an invisible switch control) was closed by Apple in iOS 26.5, so it is not used.
+- **Three bouncing dots inside a button while it is working** (`src/components/dots.tsx`), never a spinner.
+- **Screens introduce themselves in order**: on the first sign-in screen the line rises first, then the artwork, then the two buttons (`.rise` in `globals.css`).
+- **Black is allowed for a second button on red** (I have an account), from Edward's reference. Everywhere else the colours stay white, cream and red.
+- **Sheets** slide up in 300ms on an ease out curve, with the backdrop fading with them. They sit against the bottom of the screen and pad their contents past the keyboard rather than moving themselves. A screen with a field can shrink to the space above the keyboard instead, which is what the contact screen does so that Apple and Google sit behind it.
