@@ -8,11 +8,6 @@ import { SUPPORT_WHATSAPP } from "@/data/support";
 
 const LENGTH = 6;
 
-/** 241234567 reads back as +233 24 123 4567. */
-function readable(contact: string): string {
-  return `+233 ${contact.slice(0, 2)} ${contact.slice(2, 5)} ${contact.slice(5)}`;
-}
-
 /**
  * The code step, from Edward's reference (2026-09-20): it slides up over the
  * contact screen, the code is typed into six boxes, and the question mark
@@ -101,7 +96,7 @@ export function CodeSheet({
         ) : (
           <div className="py-5">
             <p className="text-[15px] text-muted">
-              Enter the 6-digit code we sent to {readable(contact)}.
+              Enter the 6-digit code we sent to {contact}.
             </p>
 
             <label className="relative mt-5 flex gap-2.5">

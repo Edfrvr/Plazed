@@ -3,23 +3,26 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import { AppleMark, GoogleMark } from "./brand-marks";
 import { CodeSheet } from "./code-sheet";
+import { CountrySheet } from "./country-sheet";
+import { homeCountry } from "@/data/countries";
 import { Dots } from "../dots";
 import { useKeyboardCover } from "@/lib/use-keyboard-cover";
 import { PlazedName } from "../wordmark";
 
-/** Ghana mobile numbers are nine digits after the country code. */
-const DIGITS = 9;
+// Shortest and longest a national number runs to anywhere in the world.
+const SHORTEST = 6;
+const LONGEST = 14;
 
 function onlyDigits(value: string): string {
-  return value.replace(/\D/g, "").replace(/^0+/, "").slice(0, DIGITS);
+  return value.replace(/\D/g, "").replace(/^0+/, "").slice(0, LONGEST);
 }
 
 /** 241234567 reads as 24 123 4567 while it is being typed. */
 function grouped(contact: string): string {
-  return [contact.slice(0, 2), contact.slice(2, 5), contact.slice(5)].filter(Boolean).join(" ");
+  return contact.replace(/(\d{2})(\d{3})(\d{0,4})(\d*)/, "$1 $2 $3 $4").trim();
 }
 
 /**
@@ -33,7 +36,9 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
   const [codeShown, setCodeShown] = useState(false);
   const keyboardCover = useKeyboardCover();
   const [sending, setSending] = useState(false);
-  const ready = contact.length === DIGITS;
+  const [country, setCountry] = useState(homeCountry);
+  const [countryShown, setCountryShown] = useState(false);
+  const ready = contact.length >= SHORTEST;
 
   return (
     <main
@@ -68,14 +73,26 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
         {mode === "create" ? "Create account" : "Log in"}
       </h1>
 
-      <div className="flex min-h-14 items-center gap-2 rounded-full bg-cream px-5">
-        <span className="text-[17px] font-semibold text-muted">+233</span>
+      <div className="flex min-h-14 items-center rounded-full bg-cream pr-5">
+        {/* Tap the country to change it; Plazed opens on Ghana. */}
+        <button
+          type="button"
+          onClick={() => setCountryShown(true)}
+          aria-label={`Country: ${country.name}`}
+          className="flex min-h-14 items-center gap-1 rounded-full pr-2 pl-5"
+        >
+          <span aria-hidden className="text-xl">
+            {country.flag}
+          </span>
+          <ChevronDown aria-hidden className="size-4 text-muted" />
+          <span className="ml-1 text-[17px] font-semibold text-muted">+{country.code}</span>
+        </button>
         <input
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
           aria-label="Contact"
-          placeholder="24 123 4567"
+          placeholder={country.iso === "GH" ? "24 123 4567" : "Phone number"}
           value={grouped(contact)}
           onChange={(event) => setContact(onlyDigits(event.target.value))}
           className="min-w-0 flex-1 bg-transparent text-[17px] font-medium outline-none placeholder:text-muted"
@@ -121,7 +138,17 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
         </button>
       </div>
 
-      <CodeSheet open={codeShown} onClose={() => setCodeShown(false)} contact={contact} />
+      <CodeSheet
+        open={codeShown}
+        onClose={() => setCodeShown(false)}
+        contact={`+${country.code} ${grouped(contact)}`}
+      />
+      <CountrySheet
+        open={countryShown}
+        onClose={() => setCountryShown(false)}
+        onPick={setCountry}
+        chosen={country}
+      />
     </main>
   );
 }

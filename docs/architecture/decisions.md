@@ -109,6 +109,12 @@ Decided by Edward, 2026-09-21, replacing his earlier reference that asked custom
 - **Bad:** customers cannot be linked to or shared by name, so anything later that points at a person (sharing an order, messaging) needs its own way to name them. If customer profiles ever become public, this has to be revisited.
 - **Birthday** stays, with **no minimum age** (Edward, 2026-09-21): any real date in the past is accepted. Under Ghana's Data Protection Act (O5) the screen still says why it is asked for, which is now only the treat on the day. Selling anything age limited later, such as alcohol, means adding an age check here.
 
+### D18. Signing in with Google or Apple skips the code; the phone number alone does not
+Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders need one. Someone who came through Google or Apple is not sent a code, since Google or Apple has already proved who they are; that is the whole point of those buttons. Someone signing in with their number alone gets the six digit code (O1).
+- **Good:** two taps instead of four for most people, and it gives the Google and Apple buttons a reason to exist. Fewer codes sent means a smaller bill (O1).
+- **Bad:** the phone number on a Google or Apple account is **unverified**, so a typo, or somebody else's number, goes unnoticed until a rider calls it. Guard against it: check the number's shape, block a number already held by another account, and ask for a code the first time a number is used for delivery or a refund. A stolen Google account also opens Plazed, which a code would have caught.
+- The field carries a **country selector** (flag, dialling code, tap to change) and opens on Ghana. The list is searched by typing a name or a code, never scrolled through (Edward). Codes come from libphonenumber metadata, names from the browser, flags from the country code, so no images are needed (`src/data/countries.ts`).
+
 ---
 
 ## Proposed (recommended, needs a yes)
