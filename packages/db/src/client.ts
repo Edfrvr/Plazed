@@ -1,4 +1,5 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { SUPABASE_ROOT_CA_2021 } from "./ca.ts";
 
 /**
  * One database, two ways in.
@@ -12,6 +13,33 @@ type Kind = "read" | "write";
 
 const pools = new Map<Kind, Pool>();
 
+/**
+ * TLS settings that arrive inside the connection string are thrown away.
+ *
+ * `pg` merges a parsed connection string over the options we hand it
+ * (`Object.assign({}, config, parse(config.connectionString))`), so a single
+ * `?sslmode=require` in an environment variable silently replaces the whole
+ * `ssl` object below, certificate authority included. What that does then
+ * depends on the version of `pg`: 8.23 verifies and prints a deprecation
+ * warning saying the meaning will change, and older ones simply stopped
+ * verifying. Neither is something a copied and pasted dashboard URL should be
+ * able to decide.
+ *
+ * So the query string loses its say and `ssl()` is the only thing that decides.
+ */
+const TLS_PARAMS = ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "sslnegotiation"];
+
+function withoutTlsParams(url: string): string {
+  try {
+    const parsed = new URL(url);
+    for (const name of TLS_PARAMS) parsed.searchParams.delete(name);
+    return parsed.toString();
+  } catch {
+    // An unparseable URL is left alone rather than damaged by a blind cut.
+    return url;
+  }
+}
+
 function connectionString(kind: Kind): string {
   const url =
     kind === "read"
@@ -20,23 +48,53 @@ function connectionString(kind: Kind): string {
   if (!url) {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local.");
   }
-  return url;
+  return withoutTlsParams(url);
+}
+
+type SslOptions = { ca?: string; rejectUnauthorized: boolean };
+
+/** The host on its own, so a password full of punctuation cannot confuse it. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    const afterCredentials = url.split("@").at(-1) ?? "";
+    const beforePath = afterCredentials.split("/").at(0) ?? "";
+    return (beforePath.split(":").at(0) ?? "").toLowerCase();
+  }
+}
+
+function isLocal(host: string): boolean {
+  return host === "127.0.0.1" || host === "localhost" || host === "::1";
 }
 
 /**
  * The local development database is on this machine and speaks plain Postgres.
- * Anything else is across the internet and must be encrypted, so a refused
- * certificate is a refused connection rather than a quiet downgrade.
+ * Anything else is across the internet, must be encrypted, and must prove who
+ * it is. `rejectUnauthorized` is true everywhere it applies, so a certificate
+ * we cannot verify is a refused connection rather than a quiet downgrade.
  *
- * Supabase's own certificate is not signed by a public authority, so the check
- * is encryption without verifying who is on the other end. That is what their
- * `sslmode=require` means too. Verifying properly means downloading their
- * certificate authority file and shipping it with the app, which is worth doing
- * before real money moves through this.
+ * Supabase signs its database certificates with its own root, which no
+ * operating system trusts, so that root ships with us (see `ca.ts`). Every
+ * other host is checked against the system's own authorities instead, which is
+ * what keeps the provider a two-way door (P5): pointing `DATABASE_URL` at a
+ * Postgres somewhere else needs no change here.
+ *
+ * `DATABASE_CA_CERT` overrides both. It exists so that a certificate rotation
+ * can be fixed by setting one variable, rather than needing a deploy while
+ * every database call is failing.
  */
-function ssl(url: string): false | { rejectUnauthorized: boolean } {
-  const local = url.includes("127.0.0.1") || url.includes("localhost");
-  return local ? false : { rejectUnauthorized: false };
+function ssl(url: string): false | SslOptions {
+  const host = hostOf(url);
+  if (isLocal(host)) return false;
+
+  const override = process.env.DATABASE_CA_CERT?.trim();
+  if (override) return { ca: override, rejectUnauthorized: true };
+
+  const supabase = host.endsWith(".supabase.com") || host.endsWith(".supabase.co");
+  if (supabase) return { ca: SUPABASE_ROOT_CA_2021, rejectUnauthorized: true };
+
+  return { rejectUnauthorized: true };
 }
 
 function pool(kind: Kind): Pool {

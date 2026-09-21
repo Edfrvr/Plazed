@@ -10,6 +10,7 @@
     "migrate": "node --env-file=../../apps/web/.env.local src/migrate.ts",
     "typecheck": "tsc --noEmit",
     "migrate:supabase": "node --env-file=../../.env.supabase.local src/migrate.ts",
+    "check:ssl": "node --env-file=../../.env.supabase.local scripts/check-ssl.mjs",
     "backup": "node scripts/backup.mjs"
   },
   "dependencies": {

@@ -40,12 +40,42 @@ const PG_DUMP = [
   "pg_dump",
 ].find((path) => path === "pg_dump" || existsSync(path));
 
+// Supabase's own root, as a file, because pg_dump takes a path and not a string.
+// The same certificate is embedded in src/ca.ts for the app.
+const CA_FILE = join(here, "..", "certs", "supabase-prod-ca-2021.crt");
+
+const TLS_PARAMS = ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "sslnegotiation"];
+
+/**
+ * The whole database over the open internet, so it has to be verified and not
+ * merely encrypted. libpq defaults `sslmode` to `prefer`, which takes whatever
+ * certificate it is handed without checking it, so anything in the path could
+ * read every account and order on the way past. `verify-full` with Supabase's
+ * root checks the chain and the hostname, and refuses rather than falling back.
+ *
+ * The two settings go in the environment rather than the connection string. The
+ * path to the certificate contains a space, and a query string would encode it
+ * as `+`, which libpq does not turn back into a space: it percent-decodes only.
+ * That would look like a missing file. Anything in the URL would also override
+ * the environment, so the URL's own TLS settings are dropped first.
+ */
 async function connectionString() {
   const file = await readFile(ENV_FILE, "utf8");
   const line = file.split("\n").find((one) => one.startsWith("DATABASE_URL="));
   const url = line?.slice("DATABASE_URL=".length).trim();
   if (!url) throw new Error(`No DATABASE_URL in ${ENV_FILE}`);
-  return url;
+
+  const parsed = new URL(url);
+  for (const name of TLS_PARAMS) parsed.searchParams.delete(name);
+  return parsed.toString();
+}
+
+/** Verified TLS for pg_dump, or plain Postgres for the database on this machine. */
+function tlsEnvironment(url) {
+  const local = ["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname.toLowerCase());
+  if (local) return {};
+  if (!existsSync(CA_FILE)) throw new Error(`Missing certificate authority file: ${CA_FILE}`);
+  return { PGSSLMODE: "verify-full", PGSSLROOTCERT: CA_FILE };
 }
 
 function stamp() {
@@ -90,7 +120,7 @@ const result = await new Promise((resolve) => {
   const run = spawn(
     PG_DUMP,
     ["--no-owner", "--no-privileges", "--schema=public", "--file", target, url],
-    { stdio: ["ignore", "pipe", "pipe"] },
+    { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...tlsEnvironment(url) } },
   );
   let complaints = "";
   run.stderr.on("data", (chunk) => {
