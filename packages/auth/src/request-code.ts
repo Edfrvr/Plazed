@@ -16,7 +16,6 @@ import {
   type Channel,
 } from "@plazed/db";
 import { signInCodeMessage, smsSender, type SmsSender } from "@plazed/notify";
-import { matchTestNumber } from "./test-number.ts";
 
 export type RequestCodeResult =
   | { ok: true; expiresAt: Date; resendAfterMs: number }
@@ -61,15 +60,7 @@ export async function requestCode(input: {
     return { ok: false, reason: "too-many" };
   }
 
-  /**
-   * TEMPORARY, while Arkesel holds every message pending sender ID approval.
-   * One number gets a fixed code and no message. Everything below this line is
-   * identical either way, including how the code is stored and checked, so this
-   * changes what the code is and nothing about who may use it. Remove by
-   * unsetting AUTH_TEST_PHONE and AUTH_TEST_CODE. See `test-number.ts`.
-   */
-  const test = matchTestNumber(input.phone);
-  const code = test ? test.code : newCode();
+  const code = newCode();
   const expiresAt = new Date(Date.now() + CODE_LIFETIME_MS);
 
   // Stored before it is sent, so a message that goes out always has something
@@ -82,17 +73,6 @@ export async function requestCode(input: {
     expiresAt,
     requestIp: input.ip,
   });
-
-  // Written every time, in production too, so this cannot quietly become
-  // permanent. The code is not logged: the log says the bypass was used, not
-  // what would get somebody in.
-  if (test) {
-    process.stderr.write(
-      `Test number used for ${input.phone}: no SMS sent, the fixed code applies. ` +
-        "Unset AUTH_TEST_PHONE and AUTH_TEST_CODE once the sender ID is approved.\n",
-    );
-    return { ok: true, expiresAt, resendAfterMs: RESEND_WAIT_MS };
-  }
 
   /**
    * The code never leaves this function. It goes to the phone, and only an HMAC
