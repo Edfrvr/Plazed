@@ -4,7 +4,9 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft } from "lucide-react";
+import { toE164 } from "@plazed/core";
 import { AppleMark, GoogleMark } from "./brand-marks";
+import { OFFLINE, errorFrom } from "./messages";
 import { CodeSheet } from "./code-sheet";
 import { CountrySheet } from "./country-sheet";
 import { homeCountry } from "@/data/countries";
@@ -36,7 +38,37 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
   const [sending, setSending] = useState(false);
   const [country, setCountry] = useState(homeCountry);
   const [countryShown, setCountryShown] = useState(false);
+  const [error, setError] = useState("");
   const ready = contact.length >= SHORTEST;
+  const phone = toE164(country.code, contact);
+
+  // The code is asked for here, before the sheet opens, so a number the server
+  // refuses is said so on this screen rather than behind a sheet the customer
+  // then has to close.
+  async function sendCode() {
+    if (!phone) {
+      setError("That number doesn't look right.");
+      return;
+    }
+    setSending(true);
+    setError("");
+    try {
+      const response = await fetch("/v1/auth/code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      if (response.ok) {
+        setCodeShown(true);
+        return;
+      }
+      setError(await errorFrom(response));
+    } catch {
+      setError(OFFLINE);
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     // The screen never resizes for the keyboard: the keyboard simply covers the
@@ -89,15 +121,16 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
         />
       </div>
 
+      {error && (
+        <p role="alert" className="mt-2 px-5 text-[13px] leading-snug text-brand">
+          {error}
+        </p>
+      )}
+
       <button
         type="button"
         disabled={!ready || sending}
-        onClick={() => {
-          // The dots run until the code step has slid into place.
-          setSending(true);
-          setCodeShown(true);
-          window.setTimeout(() => setSending(false), 400);
-        }}
+        onClick={sendCode}
         className="mt-3 min-h-14 rounded-full bg-brand text-[17px] font-semibold text-white disabled:bg-line disabled:text-muted"
       >
         {sending ? <Dots label="Sending your code" /> : "Continue"}
@@ -131,7 +164,8 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
       <CodeSheet
         open={codeShown}
         onClose={() => setCodeShown(false)}
-        contact={`+${country.code} ${grouped(contact)}`}
+        phone={phone ?? ""}
+        shown={`+${country.code} ${grouped(contact)}`}
       />
       <CountrySheet
         open={countryShown}

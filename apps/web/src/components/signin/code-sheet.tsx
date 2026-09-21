@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleQuestionMark, X } from "lucide-react";
 import { Sheet } from "../sheet";
+import { OFFLINE, errorFrom } from "./messages";
 import { SUPPORT_WHATSAPP } from "@/data/support";
 
 const LENGTH = 6;
@@ -17,22 +18,68 @@ const LENGTH = 6;
 export function CodeSheet({
   open,
   onClose,
-  contact,
+  phone,
+  shown,
 }: {
   open: boolean;
   onClose: () => void;
-  contact: string;
+  /** The number in E.164, which is what the server checks against. */
+  phone: string;
+  /** The same number spaced out, which is what the customer reads. */
+  shown: string;
 }) {
   const router = useRouter();
   const codeRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [helpShown, setHelpShown] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState("");
 
-  // Six digits and the account setup begins. Checking the code itself waits
-  // for accounts to exist; nothing here is saved yet.
-  useEffect(() => {
-    if (code.length === LENGTH) router.push("/signin/name");
-  }, [code, router]);
+  // Six digits and it is checked at once, with no button to tap: the code came
+  // from a message the customer just read, and asking them to confirm it twice
+  // is a step for nothing. It runs from the typing rather than from an effect,
+  // so filling the boxes is what starts the check, not a re-render.
+  async function check(entered: string) {
+    setChecking(true);
+    setError("");
+    try {
+      const response = await fetch("/v1/auth/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone, code: entered }),
+      });
+
+      if (!response.ok) {
+        setError(await errorFrom(response));
+        // The boxes empty so the next code can be typed straight in.
+        setCode("");
+        codeRef.current?.focus();
+        return;
+      }
+
+      // Somebody signing back in already has a name and a birthday, so they go
+      // where they left off rather than through setup again.
+      const account: unknown = await response.json().catch(() => null);
+      const { name, birthday } = (account ?? {}) as {
+        name?: string | null;
+        birthday?: string | null;
+      };
+      if (!name) router.replace("/signin/name");
+      else if (!birthday) router.replace("/signin/birthday");
+      else router.replace("/");
+    } catch {
+      setError(OFFLINE);
+      setCode("");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function type(value: string) {
+    const entered = value.replace(/\D/g, "").slice(0, LENGTH);
+    setCode(entered);
+    if (entered.length === LENGTH && !checking) void check(entered);
+  }
 
   // The sheet arrives ready to type: the number pad up and the cursor in the
   // first box. The microtask waits for the dialog to be open, since focus in a
@@ -51,6 +98,7 @@ export function CodeSheet({
     window.setTimeout(() => {
       setCode("");
       setHelpShown(false);
+      setError("");
     }, 200);
   }
 
@@ -96,7 +144,7 @@ export function CodeSheet({
         ) : (
           <div className="py-5">
             <p className="text-[15px] text-muted">
-              Enter the 6-digit code we sent to {contact}.
+              Enter the 6-digit code we sent to {shown}.
             </p>
 
             <label className="relative mt-5 flex gap-2.5">
@@ -108,7 +156,7 @@ export function CodeSheet({
                 maxLength={LENGTH}
                 ref={codeRef}
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, LENGTH))}
+                onChange={(event) => type(event.target.value)}
                 className="absolute inset-0 w-full text-transparent caret-transparent opacity-0"
               />
               {Array.from({ length: LENGTH }, (_, box) => (
@@ -123,6 +171,12 @@ export function CodeSheet({
                 </span>
               ))}
             </label>
+
+            {error && (
+              <p role="alert" className="mt-3 text-[13px] leading-snug text-brand">
+                {error}
+              </p>
+            )}
           </div>
         )}
       </div>

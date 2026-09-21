@@ -1,0 +1,24 @@
+{
+  "name": "@plazed/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "migrate": "node --env-file=../../apps/web/.env.local src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "migrate:supabase": "node --env-file=../../.env.supabase.local src/migrate.ts",
+    "backup": "node scripts/backup.mjs"
+  },
+  "dependencies": {
+    "@plazed/core": "*",
+    "pg": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "typescript": "^5"
+  }
+}

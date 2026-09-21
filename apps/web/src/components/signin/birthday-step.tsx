@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpSheet } from "./help-sheet";
+import { OFFLINE, errorFrom } from "./messages";
 import { TermsSheet } from "./terms-sheet";
 import { SetupButton, SetupStep } from "./setup-step";
 import { DateWheel } from "./date-wheel";
@@ -17,8 +18,33 @@ export function BirthdayStep() {
   const [picked, setPicked] = useState(false);
   const [helpShown, setHelpShown] = useState(false);
   const [termsShown, setTermsShown] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => router.prefetch("/"), [router]);
+
+  // The birthday is saved before the terms, not after, so accepting them is the
+  // last thing that happens and the app opens the moment it is tapped.
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/v1/auth/birthday", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ birthday }),
+      });
+      if (response.ok) {
+        setTermsShown(true);
+        return;
+      }
+      setError(await errorFrom(response));
+    } catch {
+      setError(OFFLINE);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <>
@@ -27,14 +53,15 @@ export function BirthdayStep() {
         explain="So there is something waiting for you on the day."
         onHelp={() => setHelpShown(true)}
         action={
-          <SetupButton
-            label="Continue"
-            disabled={!picked || !birthday}
-            onClick={() => setTermsShown(true)}
-          />
+          <SetupButton label="Continue" disabled={!picked || !birthday || saving} onClick={save} />
         }
       >
         <DateWheel value={birthday} onChange={setBirthday} onTouch={() => setPicked(true)} />
+        {error && (
+          <p role="alert" className="mt-2 text-center text-[13px] leading-snug text-brand">
+            {error}
+          </p>
+        )}
       </SetupStep>
 
       <TermsSheet

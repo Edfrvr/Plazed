@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-09-19
+Last updated: 2026-09-21
 
 ## Built
 **Step 1: app shell (web)**
@@ -84,23 +84,73 @@ Edward's reference (a red welcome screen with artwork, one large line and two bu
 - **Keyboard** (Edward, 2026-09-21): every sheet lifts itself above the phone's keyboard, measured from `window.visualViewport`, because iPhone leaves the page at full height when the keyboard opens and a bottom sheet ends up behind it (`src/components/sheet.tsx`). Sheets slide up in 300ms on an ease out curve with the backdrop fading with them, and each step prefetches the next so tapping moves at once. Browser autofill no longer paints its yellow block over a typed number (`globals.css`).
 - **Touch and motion** (Edward, 2026-09-21): press dimming, buzz on Android, bouncing dots while a button works, the first screen arriving in order, and screens holding still while the keyboard covers them. Written up in `docs/design/theme.md`.
 - **Google and Apple skip the code** (D18): they still give a number, but no verification. Number only sign-in verifies. Neither button is wired yet.
-- **Nothing is saved and nothing is checked yet.** Six digits in the boxes move straight on to the name screen, because there is no account to check the code against. Identity is D16 (phone number, plus an email for receipts), when sign-in is asked for is D15, how the code is sent is O1, and who skips it is D18.
+- **This section describes the screens only.** They now save and check for real: see "Sign-in is real (2026-09-21)" below. Identity is D16 (phone number, plus an email for receipts), when sign-in is asked for is D15, how the code is sent is O1 (still not built), and who skips it is D18.
 - **Still needed from Edward:** the support WhatsApp number (`src/data/support.ts`); the Terms of Service, Privacy Policy and Community Guidelines (listed on the terms sheet, opening nothing); where the email for receipts is asked for; artwork per setup screen (they all use the app icon).
 
+## Database decided (2026-09-21)
+- **P5: Postgres on Supabase**, free tier until the first real paid order, then Pro at $25 a month. Neon was compared on live prices the same day and lost twice: its free tier gives 100 CU-hours (about 400 awake hours in a 730 hour month) and **suspends the compute** when they run out, and its Scale plan doubles the compute rate, so it gets more expensive than Supabase exactly at the scale that matters. Full working in P5.
+- **We use Supabase's Postgres only:** no Supabase Auth, no row level security, no Supabase client library, no Edge Functions. Auth is ours because D16 and O1 need a WhatsApp code that Supabase Auth cannot send. This is what keeps the provider a two-way door.
+- Edward already has one Supabase project and Free allows two active, so Plazed is the second and there is no spare for staging. Development runs against a local Postgres with plain `.sql` migrations in the repo.
+- **Free has no backups,** so a daily `pg_dump` goes in as soon as the schema exists.
+- **New in decisions.md (Edward, 2026-09-21):** any decision that would cost weeks or a rewrite to change now carries four lines: Door, Trigger, Cost then, Guard now. Cheap-to-change things are deliberately left out. See `tasks/lessons.md`.
+
+## Sign-in is real (2026-09-21)
+An account is now a row in Postgres, and the screens that used to walk straight through are checked.
+
+**Shape (P2).** Three framework-free packages, so the native app gets the same behaviour later:
+- `packages/core`: pure rules, no database and no Next.js. UUIDv7 ids (P3), E.164 phone numbers, the six-digit code, the session token and every limit in one file.
+- `packages/db`: the only place that talks to Postgres. **Reads and writes are separate functions from the first commit**, both pointing at one database today; pointing reads at a replica later is one environment variable (P5). Plus HMAC hashing of codes and SHA-256 of session tokens.
+- `packages/auth`: the sign-in rules (`requestCode`, `verifyCode`, `startSession`, `saveName`, `saveBirthday`), returning a result rather than throwing.
+- `apps/web/src/app/v1/auth/*`: six route handlers that parse a request, call a package and format the reply. No rules in them.
+
+**What is stored.** `packages/db/migrations/0001_accounts.sql`: `accounts` (phone is the identity and is checked against E.164 by the database itself, plus `phone_verified_at` so "we have the number" and "we proved it" stay two facts, per D18), `verification_codes`, `sessions`. Run with `npm run migrate --workspace @plazed/db`.
+
+**Security, in on day one rather than bolted on later.**
+- The code is never stored, only an HMAC of it under `AUTH_CODE_SECRET`. Six digits is a million guesses, so a stolen database must not be a stolen account.
+- The session cookie holds the raw token; only its SHA-256 is in the table.
+- Hashes are compared in constant time, so the answer cannot be worked out from how long the comparison took.
+- A code is spent with `consumed_at is null` in the update, so two requests arriving together cannot both use it.
+- Three separate limits, all from O1: one tap cannot send two messages (60 second resend wait), one number cannot pull more than 5 codes an hour, one address cannot pull more than 20. Five wrong guesses kill the code even if the right one is typed next.
+- `last_seen_at` is written at most once a day, so a page view is not a database write.
+
+**Screens now wired.** Contact asks for the code before the sheet opens, so a refused number is said on the screen you are already looking at. Six digits are checked as they land, with no button. A refusal shows a line and empties the boxes. Somebody signing back in who already has a name and birthday **goes straight to the Feed**, skipping setup. `/signin/name` and `/signin/birthday` redirect to `/signin` if reached without a session. The installed app no longer asks a signed-in customer to sign in.
+
+**Checked.** Lint, type check and build clean, every business page still prerenders static and only the API and the two setup screens are dynamic. Then driven for real: the API over curl (resend wait, hourly limit, bad number, wrong code, the attempt limit killing a good code, replay of a spent code, name trimming, 31 February and future dates refused, a birthday that does not shift a day across timezones, saves refused with no session, sign out), and the whole flow in Chrome at phone size twice: a new number through number, code, name, birthday, terms into the Feed, and a returning number straight into the Feed.
+
+**One bug worth knowing about.** Every correct code was refused, because the six-digit check was built as a regular expression inside a template literal and the way I wrote the file swallowed a backslash, turning it into a pattern that matched nothing. Type checking and the build both passed. Written up in `tasks/lessons.md`.
+
+**Development database.** PostgreSQL 18.6 installed locally (`postgresql-x64-18` service, database `plazed`). `apps/web/.env.example` says what to set; `.env.local` is not committed. The Supabase project does not exist yet.
+
+**Not done on purpose.** Sending the code is O1 and is not built, so the code is printed in the terminal running the app and appears nowhere near a response. Google and Apple are still not wired (D18). Nothing collects the email for receipts yet (D16). Sign out works over the API but has nowhere to be tapped, because Profile is a layout Edward has not given.
+
+## The real database is live (2026-09-21)
+- **Supabase project created** (Edward). Region **eu-west-1, Ireland**, running **PostgreSQL 17.6**. The local development database is Postgres 18.6, so nothing may use a feature that exists only in 18.
+- **Schema applied** with `npm run migrate:supabase --workspace @plazed/db`. Four tables, no rows. Development still points at the local Postgres, which is what keeps anything Supabase-specific out of the code (P5).
+- **Three connection strings exist for one database and they are not interchangeable.** The transaction pooler (port 6543) is for the app on Vercel, the session pooler (port 5432) is for migrations and backups from a laptop, and the direct connection is IPv6 only, so this machine cannot reach it at all. `apps/web/.env.example` explains which is which.
+- **The production connection was tested the way production will use it**, not just as a migration: parameterised queries, a real transaction with a rollback, and six queries at once, all through the transaction pooler on 6543. Prepared statements were the risk there, and `pg` does not use the kind that break under it.
+- **SSL** is required for anything not local. Honest limitation, recorded in `packages/db/src/client.ts`: Supabase's certificate is not signed by a public authority, so the connection is encrypted but the far end is not verified. Verifying properly means shipping their certificate authority file. **Worth doing before real money moves.**
+- **Daily backup** (`packages/db/scripts/backup.mjs`, or `npm run backup --workspace @plazed/db`), registered as the Windows task **"Plazed database backup"** at 01:30 daily, writing to `C:/Users/HP/PlazedBackups`, keeping the last 14 and logging every run to `backup.log`. Proven by running it unattended, not only by hand. It is honest about what it is: a laptop that has to be switched on. It stops mattering the day Supabase Pro is turned on, which is the first real paid order.
+  - It failed silently three times first. Under the Windows scheduler there is no console, and a failed write to stdout arrives as an error event on the stream rather than as something a try/catch around the write could ever catch. Two lines at the top of the script fix it and say why.
+
+## Loose ends from this, in the order they matter
+1. **The database password is in the chat log** of the session that set this up. Edward's call (2026-09-21) was to use it now and rotate later. **Rotate it in Supabase before anyone real signs up**, then update `.env.supabase.local` and the Vercel variable.
+2. **Vercel still has no database.** Two environment variables to set: `DATABASE_URL` (the transaction pooler, port 6543) and `AUTH_CODE_SECRET` (generated, sitting in `.env.supabase.local` as `VERCEL_AUTH_CODE_SECRET`, deliberately different from the local one). Until then the deployed site has sign-in screens with nothing behind them.
+3. **Verify Supabase's certificate** properly before taking money.
+
 ## Next chat: start here
-1. **Make sign-in real.** Every screen exists and nothing is stored. In order: decide the database (P5, Postgres recommended, provider open), build accounts behind a versioned API (P2), then WhatsApp first with SMS fallback (O1) and the rules in D18. Only then do the terms, the email for receipts and Google sign-in matter.
-2. **Step 6, checkout and order tracking.** Edward's direction (2026-09-19): delivery address from the phone's location or typed in; checkout fields as proposed (phone, note, payment method, Pay). Order flow is D13: the business confirms, then the customer pays, unless the business turns on auto confirm; unconfirmed orders expire after 5 minutes. My checkout and tracking sketches are still unapproved, so the screens need Edward first (lessons.md). Payment is O2; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
-3. **Delivery (O7) is on hold** and blocks a real order. The customer must see only a fee, riders want paying on the spot, and Plazed must not be responsible. Options and the ideas left to weigh are in the decision.
-4. **Smaller, waiting on Edward:** a Message button next to Add to Favourites and Share (needs sign-in and a chat screen layout); business creation inside the app, where a business picks its `@username` (D17).
+1. **Send the code for real (O1).** Everything else about sign-in works; the code only reaches the terminal. WhatsApp first (customer messages first, which Meta made free), SMS as the fallback. This is the last thing between sign-in and a phone that can actually sign in.
+2. ~~Create the Supabase project and migrate it~~ (done 2026-09-21). What is left is the two Vercel environment variables, listed under "Loose ends" above.
+3. **Step 6, checkout and order tracking.** Edward's direction (2026-09-19): delivery address from the phone's location or typed in; checkout fields as proposed (phone, note, payment method, Pay). Order flow is D13: the business confirms, then the customer pays, unless the business turns on auto confirm; unconfirmed orders expire after 5 minutes. My checkout and tracking sketches are still unapproved, so the screens need Edward first (lessons.md). Payment is O2; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
+4. **Delivery (O7) is on hold** and blocks a real order. The customer must see only a fee, riders want paying on the spot, and Plazed must not be responsible. Options and the ideas left to weigh are in the decision.
+5. **Smaller, waiting on Edward:** a Message button next to Add to Favourites and Share (needs sign-in and a chat screen layout); business creation inside the app, where a business picks its `@username` (D17).
 
 ## Waiting on Edward
 1. **Sign-in: the screens after the first one** and how they flow (Edward, 2026-09-20). Also the wording of the line on the first screen.
 2. **Step 6:** delivery (O7) is on hold; approval of the checkout and tracking sketches; payment company (O2) still open. The wallet is an idea only, no decision (D13).
 3. **Feedback on the Feed, Favourites, the business page and the cart** as built
-4. **Sign-in odds and ends:** the support WhatsApp number (`src/data/support.ts`, the Get help button is hidden without it); the real Terms of Service, Privacy Policy and Community Guidelines (the rows are listed but open nothing); where the email for receipts is asked for (D16 says it is collected, but it is not in Edward's screens); artwork for each setup screen (they use the app icon for now).
+4. **Sign-in odds and ends:** the support WhatsApp number (`src/data/support.ts`, the Get help button is hidden without it); the real Terms of Service, Privacy Policy and Community Guidelines (the rows are listed but open nothing); where the email for receipts is asked for (D16 says it is collected, but it is not in Edward's screens); artwork for each setup screen (they use the app icon for now); **the Profile layout**, which is where Sign out has to live (the API works, nothing can tap it); **where a refusal appears on each screen** (a red line under the field for now, which is my choice, not yours).
 5. Exact hex codes for cream and red (current ones are estimates)
-6. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
-7. P5 (database): Fable is unavailable; decide before sign-in and real data
+6. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`. P2 and P3 are needed before the accounts API is written.
 
 ## Next (agreed build order)
 1. ~~App shell, theme, bottom navigation~~ (done)
@@ -111,7 +161,7 @@ Edward's reference (a red welcome screen with artwork, one large line and two bu
 6. Checkout and order tracking
 7. Search and profile
 
-Sign-in and a real database come after step 6. Until then the app runs on starting data.
+Sign-in and the database came early, out of order, because the screens were already built and Edward asked for them to work (2026-09-21). Food, businesses and menus still run on starting data; only accounts are real.
 
 ## Known issues
 - **Moving out of OneDrive.** 10 projects were moved to `C:\Users\HP\All Projects` on 2026-09-17, then PLAZED. `Html Projects` is still in OneDrive: 663 files (3.3 GB, mostly .MOV videos) are cloud-only, and OneDrive stopped downloading them (no network traffic for 20 minutes). To finish: in Explorer, right click `OneDrive\All Projects\Html Projects`, choose "Always keep on this device", wait for the download, then move the folder. Moving out of OneDrive removes the cloud copy, so set up git plus GitHub for backup.

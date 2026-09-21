@@ -9,6 +9,15 @@ Scale target: 100M users across Ghana and West Africa. Every decision lists its 
 
 Status labels: **Decided** (in the code), **Proposed** (recommended, needs Edward's yes), **Open** (needs a choice).
 
+**Projecting forward** (Edward, 2026-09-21). A decision is not judged on whether it is good today, but on what happens when we have to twist it. So a decision carries four extra lines when, and only when, changing it later would cost weeks or a rewrite:
+
+- **Door:** one way or two way
+- **Trigger:** the specific future event that forces a revisit, written as "when X happens"
+- **Cost then:** hours, days, weeks, or rewrite
+- **Guard now:** the one cheap thing we do today that keeps "cost then" low
+
+If we could work around it in days, it is not written down. The doc stays short enough to read.
+
 ---
 
 ## Decided
@@ -117,24 +126,47 @@ Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders nee
 
 ---
 
-## Proposed (recommended, needs a yes)
+### P5. Database: PostgreSQL, hosted on Supabase
+**Decided** (Edward, 2026-09-21). Postgres was the recommendation from 2026-09-17; the provider was settled on 2026-09-21. Fable was unavailable (2026-09-17); the prompt is kept at `docs/prompts/fable-database.md` if Edward wants a second opinion later.
+- **Good (Postgres):** proven at very large scale, handles money safely (transactions), has geographic queries (PostGIS) for "near me", full-text search to start with, and every managed cloud offers it. Tens of millions of users fit on Postgres with read replicas and caching if the busy paths (feed, menus) are cached.
+- **Bad (Postgres):** one database eventually hits limits on writes. Plan: split data by country or region when needed (UUIDv7 and per-business data make this possible). Distributed databases (CockroachDB, Spanner) avoid this but cost more and are slower to build with now.
+
+**Provider: Supabase.** Neon was the alternative and lost on two counts. Prices and limits checked 2026-09-21 on both companies' own pages.
+- **Cost crosses over against Neon.** Neon is cheaper while the database is idle, because it sleeps: roughly $13 a month against Supabase's $25 at launch traffic. But Neon's Scale plan doubles the compute rate ($0.106 to $0.222 per CU-hour) and charges egress above 500GB, so once the database is busy all day the flat instance wins. At roughly 20,000 orders a day the estimate is about $706 a month on Neon against about $406 on Supabase. That estimate rests on a guess at how much compute those orders need and could be out by double either way; at that size the database bill is small next to payment fees, and whether the Feed is cached matters more than the provider.
+- **The free tier has to carry us until the first real paid order, and Supabase's does.** Supabase Free runs 24 hours a day with no compute-hour limit: 500 MB of database (about 500,000 orders, since photos are not in the database) and 5 GB of egress (roughly 8,000 API calls a day). Neon Free gives 100 CU-hours, and since its smallest compute is 0.25 CU that is about 400 awake hours out of a 730 hour month; when they run out Neon **suspends the compute until the next month**, taking the app down mid-month with orders in it. Neon Free also cannot turn off sleeping, so customers pay a cold start after every quiet spell.
+- **Edward already runs one Supabase project** and Free allows two active, so Plazed is the second and there is no spare project for staging.
+- **Trigger to start paying: the first real paid order, not a size limit.** Free has no backups, and once real money is involved losing the database means losing trust. Pro is $25 a month and is a button, not a migration.
+- **We use Supabase's Postgres and nothing else.** No Supabase Auth (D16 and O1 need a WhatsApp code, and Supabase Auth cannot send one without a paid Twilio account, so it does not solve our sign-in anyway), no row level security (business rules live in our own packages behind our own API, P2), no Supabase client library in app code, no Edge Functions. Photos go to a CDN (P7), not Supabase Storage.
+- **Bad:** we pay for a bundle we mostly do not use, and we give up Supabase Realtime, which would have given live order status (O3) cheaply. If we ever decide those extras are worth it, that is a new decision, not a drift.
+
+- **Live since 2026-09-21:** project in eu-west-1 (Ireland) on PostgreSQL 17.6, schema applied, daily `pg_dump` to Edward's machine because the free plan has no backups. **Known gap:** Supabase's certificate is not signed by a public authority, so connections are encrypted but the far end is not verified. Shipping their certificate authority file and verifying properly is a job for before real money moves, not after.
+
+**Door:** one way on the data model and queries, two way on the provider.
+**Trigger:** when Feed reads swamp one database and need a read replica; when writes outgrow one country and data has to be split by region.
+**Cost then:** weeks to add a replica if reads and writes are mixed together in the code; a rewrite to split by region if records carry database-generated sequential IDs.
+**Guard now:** reads and writes are separate functions from day one, both pointing at the same database for now; UUIDv7 (P3) with no database sequence in any URL, payment reference or log; no query that joins across businesses; migrations are plain `.sql` files in the repo that run against any Postgres, and development runs against a local Postgres so nothing Supabase-specific can creep in; the pooled connection string from the first line of code, because serverless functions open far more connections than a small instance allows; a daily `pg_dump` while we are on the free tier.
 
 ### P2. Business logic lives outside Next.js, behind a versioned API
-One-way door in practice: moving logic out later means rewriting it.
-The rules for orders, payments, menus and feeds go in framework-free packages. They are exposed through a versioned HTTP API (`/v1/...`) that both the web app and the future native app call. Start as **one deployable service (a modular monolith)**, not microservices.
-- **Good:** the native app gets the exact same behavior as the web. Parts that get busy (feed, orders) can later be split into their own services without rewriting them. Easy to test.
+**Decided** (Edward, 2026-09-21). The rules for orders, payments, menus and feeds go in framework-free packages under `packages/`. They are exposed through a versioned HTTP API (`/v1/...`) that both the web app and the future native app call. Start as **one deployable service (a modular monolith)**, not microservices.
+- **Good:** the native app gets the exact same behavior as the web. Parts that get busy (feed, orders) can later be split into their own services without rewriting them. Easy to test without a browser.
 - **Bad:** slightly more structure up front than putting logic straight into Next.js Server Actions. Next.js Server Actions stay only as thin callers.
 
+**Door:** one way in practice. Moving logic out later means rewriting it.
+**Trigger:** when the native app is built (D1), and again when one part of the system needs to scale on its own.
+**Cost then:** a rewrite of the order, payment and menu rules, with two versions of the same rules live at once while it happens. That is the expensive kind of bug: the web app and the phone app disagreeing about what an order costs.
+**Guard now:** no rule ever lives in a React component, a Server Action or a route handler. Route handlers parse the request, call a package, and format the reply. `src/lib/cart.ts` was already written this way in step 5 and moves into a package.
+
 ### P3. IDs: UUIDv7 for every record
-One-way door: IDs end up in URLs, logs, payment references and other systems.
-- **Good:** can be created anywhere (server, phone while offline) without asking the database. Time-ordered, so database indexes stay fast. Safe to split data across databases later. Doesn't reveal how many orders or users exist (unlike 1, 2, 3).
+**Decided** (Edward, 2026-09-21).
+- **Good:** can be created anywhere (server, or the phone while offline) without asking the database. Time-ordered, so database indexes stay fast. Safe to split data across databases later. Doesn't reveal how many orders or customers exist, unlike 1, 2, 3.
 - **Bad:** larger than numbers (16 bytes) and not readable. Customers and businesses see short human codes instead (for example order **#A7K2**), unique per business.
 
-### P5. Database: PostgreSQL
-One-way door (data model and queries), provider is a two-way door. **Needed before sign-in and real data (after build step 6).** Fable was unavailable (2026-09-17); the prompt is kept at `docs/prompts/fable-database.md` if Edward wants a second opinion later.
-- **Good:** proven at very large scale, handles money safely (transactions), has geographic queries (PostGIS) for "near me", full-text search to start with, and every managed cloud offers it. Tens of millions of users fit on Postgres with read replicas and caching if the busy paths (feed, menus) are cached.
-- **Bad:** one database eventually hits limits on writes. Plan: split data by country or region when needed (UUIDv7 and per-business data make this possible). Distributed databases (CockroachDB, Spanner) avoid this but cost more and are slower to build with now.
-- **Provider (Open):** Supabase (fastest start: database, auth and storage together, but its auth and row security tie you in), Neon, or AWS RDS / Aurora (most control, most work). Recommendation: plain Postgres access through our own API layer so the provider can change.
+**Door:** one way. IDs end up in URLs, logs, payment references and other companies' systems, so they cannot be swapped once they are out there.
+**Trigger:** when data is split by country or region (P5), and when the native app has to create records while offline.
+**Cost then:** a rewrite. Sequential IDs collide the moment two databases both hand out number 5, and there is no safe way to renumber records that payment providers and customers already hold.
+**Guard now:** UUIDv7 on the very first table, generated in our code rather than by Postgres, so nothing ever depends on the database being the one to hand out an ID. No `serial` or `bigserial` column anywhere.
+
+## Proposed (recommended, needs a yes)
 
 ### P6. Feed built per area, not per user, at first
 Food is local, so the Feed is built for a map area (a geographic cell around the customer), ranked by recency, popularity and distance, and cached. Two-way door.
@@ -154,6 +186,21 @@ Two-way door, as long as the rule holds.
 - **The free plan cannot be used at launch.** Checked 2026-09-18: Vercel's own docs state the Hobby plan "restricts users to non-commercial, personal use only" ([Hobby plan](https://vercel.com/docs/plans/hobby)). Plazed takes money, so it needs Pro at $20 per developer per month before launch. The Hobby ceilings would bite anyway: 100GB data transfer, 1M edge requests and 5,000 image transformations per month, and a photo-heavy food app spends image transformations quickly (this is also why P7 moves images to a CDN). Vercel DNS and nameservers are free on every plan and are not part of this cost.
 
 ---
+
+### P9. The phone app rebuilds the screens; only rules, words and tokens are shared
+Raised by Edward, 2026-09-21: if the phone app has the same screens, why are the screens not in `packages/` with everything else that is shared?
+
+Because a screen cannot cross. On the web a screen is `<div>` and CSS classes; in React Native it is `<View>` and `<Text>` with styling that only resembles CSS. The layout is shared as an idea, never as code. What does cross: the rules, the data shapes, the words on screen, and the colours and spacing numbers.
+
+The alternative is real: build everything in React Native and export the website from it, so both apps share screens. It was not taken.
+- **Good (rebuilding):** the website stays plain HTML that arrives instantly on a cheap phone with no JavaScript needed to read a menu, which is what D8 and O6 are for. Shared business links are the product, so the web client is the one that must not be compromised. Link previews and search engines keep working.
+- **Bad (rebuilding):** every screen is built twice, so the phone app is months of work rather than weeks, and the two can drift apart in small ways (a button that dims on one and not the other) unless someone keeps checking.
+- **Rejected alternative (React Native everywhere):** one set of screens, but a business link would ship a large bundle and render after it arrives instead of being HTML already. That trades the one thing Plazed cannot afford to be slow at.
+
+**Door:** one way. Going the other way later means rebuilding the web app, not adding to it.
+**Trigger:** when the phone app is started (D1), and sooner if we ever want one team to ship both at once.
+**Cost then:** a rewrite of the web app's screens, and the loss of static business pages while it happens.
+**Guard now:** everything that can cross already lives outside the screens: rules in `packages/core` and `packages/auth`, data access in `packages/db`, colours and spacing as tokens in `globals.css` rather than typed into each component, and the words kept in the component that shows them rather than buried in logic. Components stay small and say nothing about where their data came from, so the phone versions are a translation rather than a redesign.
 
 ## Open (decide before the step that needs it)
 

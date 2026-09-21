@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Plazed",
     short_name: "Plazed",
-    description: "Order from the food spots you already love.",
+    description: "Order from the spots you already love.",
     id: "/",
     start_url: "/",
     scope: "/",
