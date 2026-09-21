@@ -139,7 +139,8 @@ Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders nee
 - **We use Supabase's Postgres and nothing else.** No Supabase Auth (D16 and O1 need a WhatsApp code, and Supabase Auth cannot send one without a paid Twilio account, so it does not solve our sign-in anyway), no row level security (business rules live in our own packages behind our own API, P2), no Supabase client library in app code, no Edge Functions. Photos go to a CDN (P7), not Supabase Storage.
 - **Bad:** we pay for a bundle we mostly do not use, and we give up Supabase Realtime, which would have given live order status (O3) cheaply. If we ever decide those extras are worth it, that is a new decision, not a drift.
 
-- **Live since 2026-09-21:** project in eu-west-1 (Ireland) on PostgreSQL 17.6, schema applied, daily `pg_dump` to Edward's machine because the free plan has no backups. **Known gap:** Supabase's certificate is not signed by a public authority, so connections are encrypted but the far end is not verified. Shipping their certificate authority file and verifying properly is a job for before real money moves, not after.
+- **Live since 2026-09-21:** project in eu-west-1 (Ireland) on PostgreSQL 17.6, schema applied, daily `pg_dump` to Edward's machine because the free plan has no backups.
+- **The certificate gap is closed (2026-09-21).** Supabase's root is not signed by a public authority, so connections used to be encrypted without checking who was on the other end. Their root now ships with us (`packages/db/src/ca.ts` for the app, `packages/db/certs/` for `pg_dump`) and `rejectUnauthorized` is on, so an unverifiable certificate is a refused connection. Two things were found doing it, both recorded in `tasks/lessons.md`: `pg` lets a connection string's `sslmode` overwrite the certificate authority we pass in, and `pg_dump` defaults to libpq's `sslmode=prefer`, which accepts any certificate it is handed. Both are now impossible: TLS settings are stripped out of the connection string, and `pg_dump` is given `verify-full` with our root. Proven with `npm run check:ssl --workspace @plazed/db`, which fails if a connection is ever accepted without our certificate.
 
 **Door:** one way on the data model and queries, two way on the provider.
 **Trigger:** when Feed reads swamp one database and need a read replica; when writes outgrow one country and data has to be split by region.
@@ -213,23 +214,34 @@ Decided by Edward, 2026-09-20. One account per phone number, used for both Creat
 - **No third button.** Edward asked whether WhatsApp should take the third slot of his reference. It should not: WhatsApp is how the code reaches the phone (O1), not a separate account, so it would only confuse. Two buttons, Apple and Google.
 - Storing an email is personal data under Ghana's Data Protection Act (O5): say what it is used for on the screen where it is asked, and never send marketing to it without a separate yes.
 
-### O1. Sign-in: avoid paying for every code
-Every SMS code costs money, and at millions of users that is a large bill and a fraud target (bots triggering codes to drain credit). There is no free SMS: someone always pays the mobile network.
+### O1. Sign-in codes go by SMS through Arkesel
+**Decided** (Edward, 2026-09-21): drop WhatsApp, use real SMS verification. Built the same day.
 
-Prices checked 2026-09-17:
+There is no free option. Someone always pays the mobile network, and every "free tier" on offer is a handful of test messages. Prices checked live on 2026-09-21:
+
+| Provider | Per SMS to Ghana |
+|---|---|
+| Arkesel, bulk SMS endpoint | GH₵0.0219 to GH₵0.0310, cheaper with more credit |
+| Arkesel, their own OTP product | GH₵0.035 per verification |
+| mNotify | about GH₵0.035 (third-party figure, not from mNotify) |
+| Twilio | $0.3741 per segment, at least 50 times more |
+
+**Arkesel's bulk SMS endpoint, not their OTP product.** Their OTP product generates, stores and checks the code for GH₵0.035. All of that already exists in `@plazed/auth` and `@plazed/db`, where the code is stored only as an HMAC and the attempt limits live. Using theirs would mean paying more to hand a third party the one secret that opens an account.
+
+- **Good:** cheapest verified option, direct Ghanaian carrier connections, no dependency on Meta's business verification or template approval, and one code path instead of two. Arkesel is ISO 27001 certified, which matters for O5.
+- **Bad:** every sign-in costs money, where the WhatsApp path would have been free for most. At GH₵0.025 a code, 100,000 sign-ins is GH₵2,500. One provider means one point of failure until a second is added, and a sender ID has to be registered with Ghana's networks before anything delivers.
+- **What we gave up.** WhatsApp authentication templates would have been free for service conversations that the customer starts (Meta made those free on 2024-11-01), but it needed Meta business verification, a sender number and an approved template, all on Meta's review timetable, to save money at volumes Plazed does not have yet. The interface leaves the door open: it becomes a second implementation next to `arkesel.ts` when the volume justifies the setup.
+- **Two-way door**, deliberately. Everything above `packages/notify` talks to one function type (`SmsSender`), so changing provider is a new file and one environment variable. Per Edward's rule that only expensive changes get the four lines, this gets none.
+- **Needs Edward:** an Arkesel account with credit, and the sender ID "Plazed" registered. Registration is the slow part, reported as 3 to 5 business days up to 4 weeks, so it starts before anything else.
+
+Earlier prices, checked 2026-09-17, kept for the record:
 - Arkesel OTP (Ghana): GH₵0.035 per code ([arkesel.com/pricing](https://arkesel.com/pricing/)).
 - Firebase phone sign-in: first 10 SMS per day free, then paid per SMS by country; needs the paid Blaze plan ([Identity Platform pricing](https://cloud.google.com/identity-platform/pricing)). Ghana rate not confirmed.
 - WhatsApp authentication templates (business sends the code): paid per message by country; Ghana is in Meta's "Rest of Africa" group. Exact rate not confirmed ([Meta pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)).
 
-**Proposed approach (free for most sign-ins):**
-1. **Verify with WhatsApp, customer sends first.** The customer taps "Continue with WhatsApp", WhatsApp opens with a one-time code already typed, they tap send to Plazed's number, and our server matches the code to the number it came from. Meta made service conversations (customer messages first) free on 2024-11-01, so this costs nothing per sign-in. Must confirm this use fits Meta's WhatsApp Business terms before building.
-2. **SMS code as the fallback** for people without WhatsApp (Arkesel or similar, about GH₵0.035).
-3. ~~Sign in with Google~~ not at launch (D16).
-4. **Ask only at checkout, and keep people signed in for months**, so most visits need no code at all.
-5. Rate limits per phone number, device and IP from day one.
-
-- **Good:** most sign-ins cost nothing, and WhatsApp is on almost every customer's phone in Ghana. SMS spend shrinks to the fallback.
-- **Bad:** depends on Meta's rules and uptime (if WhatsApp changes its terms or goes down, the SMS fallback carries everything). Two sign-in paths to build and test instead of one.
+~~**Proposed approach (free for most sign-ins):** verify with WhatsApp, customer sends first, with SMS as the fallback.~~ **Withdrawn 2026-09-21.** Two of its five points still stand and are built:
+- **Ask only at checkout, and keep people signed in for months** (D15), so most visits need no code at all. This is what keeps the bill small, more than the price per message does.
+- **Rate limits per phone number and per address from day one.** Built: one tap cannot send two messages (60 second wait), one number cannot pull more than 5 codes an hour, one address no more than 20, and 5 wrong guesses kill a code. A robot asking for codes is a bill, not just noise.
 
 ### O7. Delivery: who is responsible
 Edward, 2026-09-19: the customer must do nothing except order and receive the food, seeing only the delivery fee before placing the order (like KFC). **And Plazed must not be responsible for the delivery.** Plazed has no riders and no courier company. An earlier version (D14, Plazed books and pays the courier) was withdrawn the same day because it made Plazed responsible.

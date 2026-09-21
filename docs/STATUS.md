@@ -146,10 +146,43 @@ An account is now a row in Postgres, and the screens that used to walk straight 
 ## Loose ends from this, in the order they matter
 1. **The database password is in the chat log** of the session that set this up. Edward's call (2026-09-21) was to use it now and rotate later. **Rotate it in Supabase before anyone real signs up**, then update `.env.supabase.local` and the Vercel variable.
 2. ~~Vercel environment variables~~ (done 2026-09-21). **But the production `AUTH_CODE_SECRET` was printed into the same chat log as the password**, so rotate both together, not just the password.
-3. **Verify Supabase's certificate** properly before taking money.
+3. ~~Verify Supabase's certificate~~ (done 2026-09-21, see below).
+
+
+## The database connection is verified, not just encrypted (2026-09-21)
+Connections were encrypted while never checking who was on the other end, because Supabase signs its database certificates with its own root, which no operating system trusts. Anything able to sit in the path could have presented its own certificate and read every query.
+
+- **Supabase's root ships with us.** `packages/db/src/ca.ts` holds it as a string for the app, because a file sitting next to the source is not guaranteed to be bundled into a serverless function, and a missing certificate would fail every database call in production while passing every test on a laptop. `packages/db/certs/supabase-prod-ca-2021.crt` is the same certificate as a file, because `pg_dump` takes a path.
+- **It was not taken off the connection we are trying to verify,** which would be circular: anything in the middle would simply hand us its own root. It came from Supabase's published download over public-CA HTTPS, a different chain of trust, and was then compared byte for byte against what the pooler actually presented. The fingerprint is in `ca.ts`. The root expires 2031-04-26; the certificate it signs, 2030-03-11.
+- **Two real holes were found doing this, both in `tasks/lessons.md`.**
+  1. `pg` merges a parsed connection string **over** the options handed to it, so one `?sslmode=require` in an environment variable replaces the whole `ssl` object, certificate authority included. Vercel's dashboard hands out URLs with that on them. TLS settings are now stripped out of the connection string, so only our code decides.
+  2. The nightly backup gave `pg_dump` the raw URL, and libpq defaults to `sslmode=prefer`, which accepts any certificate it is handed. The whole database was going over the internet encrypted but unverified. It now gets `verify-full` with our root, passed through the environment rather than the URL, because a query string would turn the space in the path into a `+` that libpq never decodes back.
+- **Checked by proving it fails when it should**, not just that it connects: `npm run check:ssl --workspace @plazed/db` refuses to pass if a connection is accepted without our certificate. A throwaway certificate authority was generated and `pg_dump` correctly refused it ("certificate verify failed"), and with no root supplied at all it refused too. A connection that accepts anything also connects, so "it connected" proves nothing.
+- **`DATABASE_CA_CERT`** holds a replacement certificate if Supabase ever rotates theirs, so that is one variable rather than a deploy while every database call is failing.
+
+## Sign-in codes are sent for real (2026-09-21)
+**WhatsApp is dropped** (Edward). SMS through **Arkesel**, decided on live prices the same day: GH₵0.0219 to GH₵0.0310 per message, against Twilio's $0.3741 to Ghana, which is at least 50 times more. There is no free option; every "free tier" is a handful of test messages. Full working and what we gave up is in O1 in `docs/architecture/decisions.md`.
+
+**`packages/notify`, a fourth framework-free package.**
+- `src/sms.ts`: one function type, `SmsSender`, so the provider is a two-way door. Nothing above this layer knows who sends a message.
+- `src/arkesel.ts`: one POST to `https://sms.arkesel.com/api/v2/sms/send`. **No SDK.** Every npm wrapper for a Ghanaian provider is a one-person 0.1.x package, several last published in 2018 to 2021, and this is a single request in the path of every sign-in. `fetch` with a 10 second timeout instead.
+- `src/sign-in-code.ts`: the words on the phone. The code comes first, because both phones read it out of the message to fill it in automatically and find it most reliably near the start. 69 characters, which matters: over 160 is charged as two messages.
+- `src/terminal.ts`: development only, prints to the terminal. **Production refuses to use it.** With no API key, production fails every send with a reason in the log rather than printing codes where no customer can read them.
+
+**Their OTP product is deliberately not used.** It generates, stores and checks the code for GH₵0.035 against GH₵0.0219 for a plain message. All of that already exists here, with the code stored only as an HMAC and the attempt limits in the database, so theirs would mean paying more to hand a third party the one secret that opens an account.
+
+**The failure path is the part that took the thought.** A send now reports whether the message **definitely did not go out**, or whether we cannot tell, and the two are treated differently. A refusal throws the stored code away, so the 60 second resend wait is not counted against a message that never existed; a timeout keeps it, because the message may be arriving and the code in the customer's hand has to keep working. Getting this backwards locks one customer out for a minute and breaks another's working code. The screen says two different things for the two cases.
+
+**Checked.** Lint, type check and build clean, every business page still prerenders static. 28 tests against a fake Arkesel (`node packages/notify/scripts/test-arkesel.mjs`) covering both response shapes their own pages disagree about, a rejected number, an out-of-credit reply, a 503, a 200 that is not JSON, and no reply at all. 17 tests against the real local database (`npm run test:request-code --workspace @plazed/auth`) proving the stored code survives or is discarded correctly. Then over the running app: a code requested, the message printed with the code in it, and a second request held by the resend wait.
+
+**Waiting on Edward before a real phone can sign in:**
+1. **An Arkesel account with credit.** Free to sign up, no card. GH₵20 is about 645 messages, which is plenty to prove it.
+2. **The sender ID "Plazed" registered** with Ghana's networks. This is the slow part, reported anywhere from 3 to 5 business days up to 4 weeks, and nothing delivers without it. Start it first.
+3. The API key set as `ARKESEL_API_KEY` on Vercel, and `ARKESEL_SENDER_ID` if it is registered as anything other than "Plazed".
 
 ## Next chat: start here
-1. **Send the code for real (O1).** Everything else about sign-in works; the code only reaches the terminal. WhatsApp first (customer messages first, which Meta made free), SMS as the fallback. This is the last thing between sign-in and a phone that can actually sign in.
+1. ~~Send the code for real (O1)~~ (built 2026-09-21, SMS through Arkesel, WhatsApp dropped). **The code is written and tested; it cannot send until Edward opens the Arkesel account and registers the sender ID.** Registration takes days to weeks, so it is the one thing worth starting before anything else. Details under "Sign-in codes are sent for real" above.
+   - **Worth doing while that queue runs:** a second provider behind the same interface, so one provider being down does not stop every sign-in in the country. mNotify is the obvious second at a similar price. Not built yet, and not urgent until real customers depend on it.
 2. ~~Database, migration and Vercel variables~~ (all done 2026-09-21). `plazed.store` runs on the real Supabase database and was proven writing to it. What is left from this work is rotating the two exposed secrets, under "Loose ends" above.
 3. **Step 6, checkout and order tracking.** Edward's direction (2026-09-19): delivery address from the phone's location or typed in; checkout fields as proposed (phone, note, payment method, Pay). Order flow is D13: the business confirms, then the customer pays, unless the business turns on auto confirm; unconfirmed orders expire after 5 minutes. My checkout and tracking sketches are still unapproved, so the screens need Edward first (lessons.md). Payment is O2; an order must be idempotent and its paid status must come from the payment company's webhook, never from the phone.
 4. **Delivery (O7) is on hold** and blocks a real order. The customer must see only a fee, riders want paying on the spot, and Plazed must not be responsible. Options and the ideas left to weigh are in the decision.
@@ -160,8 +193,10 @@ An account is now a row in Postgres, and the screens that used to walk straight 
 2. **Step 6:** delivery (O7) is on hold; approval of the checkout and tracking sketches; payment company (O2) still open. The wallet is an idea only, no decision (D13).
 3. **Feedback on the Feed, Favourites, the business page and the cart** as built
 4. **Sign-in odds and ends:** the support WhatsApp number (`src/data/support.ts`, the Get help button is hidden without it); the real Terms of Service, Privacy Policy and Community Guidelines (the rows are listed but open nothing); where the email for receipts is asked for (D16 says it is collected, but it is not in Edward's screens); artwork for each setup screen (they use the app icon for now); **the Profile layout**, which is where Sign out has to live (the API works, nothing can tap it); **where a refusal appears on each screen** (a red line under the field for now, which is my choice, not yours).
-5. Exact hex codes for cream and red (current ones are estimates)
-6. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`. P2 and P3 are needed before the accounts API is written.
+5. **Arkesel, so codes can actually reach a phone (2026-09-21).** An account with credit (free to sign up, GH₵20 is about 645 messages), the sender ID "Plazed" registered with the networks (3 to 5 business days up to 4 weeks, nothing delivers without it), then `ARKESEL_API_KEY` set on Vercel. Until then the code only prints in the terminal on this machine.
+6. **Rotate the two exposed secrets** (the database password and `AUTH_CODE_SECRET`, both printed into an earlier chat log) before any real customer signs up. This is now the only thing left from the database work.
+7. Exact hex codes for cream and red (current ones are estimates)
+8. Proposed decisions P6, P7, P8 in `docs/architecture/decisions.md`. P2 and P3 were agreed on 2026-09-21 and are built.
 
 ## Next (agreed build order)
 1. ~~App shell, theme, bottom navigation~~ (done)
