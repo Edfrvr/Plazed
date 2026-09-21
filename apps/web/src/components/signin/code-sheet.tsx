@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CircleQuestionMark, X } from "lucide-react";
 import { Sheet } from "../sheet";
 import { SUPPORT_WHATSAPP } from "@/data/support";
@@ -27,8 +28,15 @@ export function CodeSheet({
   onClose: () => void;
   contact: string;
 }) {
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [helpShown, setHelpShown] = useState(false);
+
+  // Six digits and the account setup begins. Checking the code itself waits
+  // for accounts to exist; nothing here is saved yet.
+  useEffect(() => {
+    if (code.length === LENGTH) router.push("/signin/name");
+  }, [code, router]);
 
   function close() {
     setCode("");

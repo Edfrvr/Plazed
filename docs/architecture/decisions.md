@@ -103,6 +103,12 @@ Decided by Edward, 2026-09-19. How people sign in (O1) is still open; this decid
 - **Good:** a shared `plazed.store/@name` link opens straight to the menu with no wall, which matters because most people arrive from shared links. Someone who installed the app has already chosen Plazed, so asking up front costs little and every later action just works.
 - **Bad:** two entry behaviours to build and test. Asking for sign-in before someone has seen anything can lose people who install out of curiosity.
 
+### D17. Customers pick a username too, out of the same set as businesses
+From Edward's references (2026-09-21): after the code come name, username, birthday, then the terms. Since every profile lives at `plazed.store/@name` (D8), customers and businesses draw from one set of usernames: if a business holds `@auntieesis`, no customer can take it, and the sign-up screen says so as it is typed.
+- **Good:** one link shape for everything, no chance of two profiles answering the same address, and a customer can be pointed to by name later (sharing an order, messaging).
+- **Bad:** names get used up, and customers may sit on names businesses want. Needs a reserved list (real brands, rude words, `admin`, `support`, `help`, anything Plazed uses as a route) before real sign-ups, and a way for a business to claim a name a squatter took.
+- **Birthday** is asked for on the way in. It has to earn its place under Ghana's Data Protection Act (O5): the screen says why (a minimum age, and a treat on the day), and 13 is the floor in code today. Edward to confirm the real minimum, since selling alcohol later would mean 18.
+
 ---
 
 ## Proposed (recommended, needs a yes)

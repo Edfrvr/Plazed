@@ -78,7 +78,9 @@ Edward's reference (a red welcome screen with artwork, one large line and two bu
 - **Second screen** (`/signin/create` and `/signin/login`, same component): back, logo, artwork, title, one field, Continue, the legal line, then Apple and Google in circles. The field asks for the **contact** (phone number, +233 fixed, nine digits) because the account is the phone number (D16). Apple is deliberately switched off; Google is not wired yet; there is no third button (see D16).
 - **The installed home screen app opens on sign-in** so it can be tested on a phone; closing it lets you in until accounts work.
 - **Code step** (`src/components/signin/code-sheet.tsx`), from Edward's reference: Continue slides a sheet up over the contact screen. Title, close, the line naming the number, six boxes (one hidden field behind them so phones can fill the code in automatically), and a **question mark** that swaps the sheet to Get help. No reset: there is no password (D16), so help means reaching a person. The help panel shows its button once `src/data/support.ts` has Plazed's support WhatsApp number, which is waiting on Edward.
-- **Still needed:** what happens once six digits are in (the code screen and the rest of the flow, from Edward), where the email is asked for, and real Privacy Policy and Terms pages (their names are on the screen but they are not links yet). Identity is D16 (phone number, plus an email for receipts), when to ask is D15, and how the code is sent is O1.
+- **Account setup**, in Edward's order (2026-09-21), one route each: **name** (`/signin/name`), **username** (`/signin/username`, refused if a business already holds it, D17), **birthday** (`/signin/birthday`, the phone's own date wheel), then the **terms sheet** slides up and Accept and continue opens the app. They share one shell (`src/components/signin/setup-step.tsx`) and a question mark that opens Get help.
+- **Checked** by driving the whole flow in Chrome at phone size: number, code, name, a taken username refused, a free one accepted, birthday, terms, into the Feed.
+- **Still needed:** what happens once six digits are in (there is no account to check it against yet) (the code screen and the rest of the flow, from Edward), where the email is asked for, and real Privacy Policy and Terms pages (their names are on the screen but they are not links yet). Identity is D16 (phone number, plus an email for receipts), when to ask is D15, and how the code is sent is O1.
 
 ## Next chat: start here
 1. **Step 6, checkout and order tracking.** Edward's direction (2026-09-19): delivery address from the phone's location or typed in; checkout fields as proposed (phone, note, payment method, Pay). Order flow is D13: the business confirms, then the customer pays, unless the business turns on auto confirm; unconfirmed orders expire after 5 minutes. Delivery is open again (O7): the customer only sees the fee, but Edward does not want Plazed responsible for delivery; on hold by Edward after problems with option A (business setup friction; riders want paying on the spot but payments settle later). Sign-in timing is D15 (browse freely on the web, sign in first in the installed app); Edward will send the sign-in screens. Edward wants a Message button next to Add to Favourites and Share for chatting with the business; it needs sign-in and a chat screen layout, so it comes after step 6.
@@ -88,9 +90,10 @@ Edward's reference (a red welcome screen with artwork, one large line and two bu
 1. **Sign-in: the screens after the first one** and how they flow (Edward, 2026-09-20). Also the wording of the line on the first screen.
 2. **Step 6:** delivery (O7) is on hold; approval of the checkout and tracking sketches; payment company (O2) still open. The wallet is an idea only, no decision (D13).
 3. **Feedback on the Feed, Favourites, the business page and the cart** as built
-4. Exact hex codes for cream and red (current ones are estimates)
-5. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
-6. P5 (database): Fable is unavailable; decide before sign-in and real data
+4. **Sign-in odds and ends:** the support WhatsApp number (`src/data/support.ts`, the Get help button is hidden without it); the real Terms of Service, Privacy Policy and Community Guidelines (the rows are listed but open nothing); where the email for receipts is asked for (D16 says it is collected, but it is not in Edward's screens); artwork for each setup screen (all three use the app icon for now); the minimum age (13 in code).
+5. Exact hex codes for cream and red (current ones are estimates)
+6. Proposed decisions P2, P3, P6, P7, P8 in `docs/architecture/decisions.md`
+7. P5 (database): Fable is unavailable; decide before sign-in and real data
 
 ## Next (agreed build order)
 1. ~~App shell, theme, bottom navigation~~ (done)
