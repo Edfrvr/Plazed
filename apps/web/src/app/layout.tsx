@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { LaunchScreen } from "@/components/launch-screen";
+import { AppGate } from "@/components/signin/app-gate";
 import { splashFile, splashScreens } from "@/lib/splash-screens";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <LaunchScreen />
+        <AppGate />
         {children}
       </body>
     </html>

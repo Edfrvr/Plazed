@@ -97,10 +97,11 @@ Decided by Edward, 2026-09-19. The customer taps Place order, the business confi
 ### D15. Browse freely on the web; sign in first in the installed app
 Decided by Edward, 2026-09-19. How people sign in (O1) is still open; this decides when.
 - **Web, phone and laptop:** anyone can open Plazed and look at everything (Feed, businesses, menus, dishes) without an account. Sign-in appears only when they do something that needs one: placing an order, adding to Favourites, messaging a business.
-- **Installed app:** a sign-in screen comes first and must be completed before the app opens.
+- **Installed app:** only the App Store and Play Store apps that come later (D1) put a sign-in screen first (Edward, 2026-09-20).
+- **The home screen web app asks too, for now** (Edward, 2026-09-20), so the screen can be tested on a real phone before the store apps exist. Until accounts work, closing it lets the customer into the app. `src/components/signin/app-gate.tsx`.
 - **The same sign-in screens on both.** Edward will send their layout and steps.
 - **Good:** a shared `plazed.store/@name` link opens straight to the menu with no wall, which matters because most people arrive from shared links. Someone who installed the app has already chosen Plazed, so asking up front costs little and every later action just works.
-- **Bad:** two entry behaviours to build and test. "Installed app" needs a precise meaning: the home screen web app (D12, detectable because it runs in standalone mode) or only the store apps that come later (D1). Asking for sign-in before someone has seen anything can lose people who install out of curiosity.
+- **Bad:** two entry behaviours to build and test. Asking for sign-in before someone has seen anything can lose people who install out of curiosity.
 
 ---
 
@@ -144,6 +145,15 @@ Two-way door, as long as the rule holds.
 
 ## Open (decide before the step that needs it)
 
+### D16. The account is a phone number; email is collected for receipts
+Decided by Edward, 2026-09-20. One account per phone number, used for both Create account and I have an account. An email address is collected as well, for receipts and order updates. How the number is verified is O1.
+- **Good:** every order needs a phone number anyway (the rider calls it), WhatsApp and mobile money are both tied to it, and there is no password to forget. One identity means no duplicate accounts for the same person.
+- **Bad:** people change numbers, so changing the number on an account has to be built carefully (it is the identity). Email adds a step when creating an account.
+- **Email is not verified at sign-up** (proposed): asking for a code from two places would lose people. Receipts go to it, and the first receipt carries a confirm link. Nothing breaks if it is wrong, so it can be fixed later in Profile.
+- **Apple and Google buttons** are on the second screen (Edward, 2026-09-20). Apple is shown but switched off until there is an Apple developer account. Google can be wired up (Edward has a Google console account); it fills in the name and email, but the account is still the phone number, so there are no duplicate accounts.
+- **No third button.** Edward asked whether WhatsApp should take the third slot of his reference. It should not: WhatsApp is how the code reaches the phone (O1), not a separate account, so it would only confuse. Two buttons, Apple and Google.
+- Storing an email is personal data under Ghana's Data Protection Act (O5): say what it is used for on the screen where it is asked, and never send marketing to it without a separate yes.
+
 ### O1. Sign-in: avoid paying for every code
 Every SMS code costs money, and at millions of users that is a large bill and a fraud target (bots triggering codes to drain credit). There is no free SMS: someone always pays the mobile network.
 
@@ -155,7 +165,7 @@ Prices checked 2026-09-17:
 **Proposed approach (free for most sign-ins):**
 1. **Verify with WhatsApp, customer sends first.** The customer taps "Continue with WhatsApp", WhatsApp opens with a one-time code already typed, they tap send to Plazed's number, and our server matches the code to the number it came from. Meta made service conversations (customer messages first) free on 2024-11-01, so this costs nothing per sign-in. Must confirm this use fits Meta's WhatsApp Business terms before building.
 2. **SMS code as the fallback** for people without WhatsApp (Arkesel or similar, about GH₵0.035).
-3. **Sign in with Google** as an extra free option.
+3. ~~Sign in with Google~~ not at launch (D16).
 4. **Ask only at checkout, and keep people signed in for months**, so most visits need no code at all.
 5. Rate limits per phone number, device and IP from day one.
 
