@@ -4,19 +4,17 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpSheet } from "./help-sheet";
 import { TermsSheet } from "./terms-sheet";
-import { SetupButton, SetupStep, fieldClass } from "./setup-step";
+import { SetupButton, SetupStep } from "./setup-step";
+import { DateWheel } from "./date-wheel";
 
 // No minimum age for now (Edward, 2026-09-21). Selling anything age limited
 // later, such as alcohol, would mean adding one here.
-function isRealDate(birthday: string): boolean {
-  const born = new Date(birthday);
-  return !Number.isNaN(born.getTime()) && born <= new Date();
-}
 
 /** Last screen of setup: the birthday, then the terms (Edward, 2026-09-21). */
 export function BirthdayStep() {
   const router = useRouter();
   const [birthday, setBirthday] = useState("");
+  const [picked, setPicked] = useState(false);
   const [helpShown, setHelpShown] = useState(false);
   const [termsShown, setTermsShown] = useState(false);
 
@@ -31,19 +29,12 @@ export function BirthdayStep() {
         action={
           <SetupButton
             label="Continue"
-            disabled={!isRealDate(birthday)}
+            disabled={!picked || !birthday}
             onClick={() => setTermsShown(true)}
           />
         }
       >
-        <input
-          type="date"
-          autoComplete="bday"
-          aria-label="Your birthday"
-          value={birthday}
-          onChange={(event) => setBirthday(event.target.value)}
-          className={fieldClass}
-        />
+        <DateWheel value={birthday} onChange={setBirthday} onTouch={() => setPicked(true)} />
       </SetupStep>
 
       <TermsSheet

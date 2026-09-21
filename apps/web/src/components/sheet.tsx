@@ -66,7 +66,6 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={label}
-      style={{ marginBottom: keyboardCover }}
       onClose={() => {
         if (closedByUs.current) {
           closedByUs.current = false;
@@ -78,9 +77,19 @@ export function Sheet({
         // The dialog element itself is the backdrop area; its contents are not.
         if (event.target === ref.current) onClose();
       }}
-      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-md translate-y-full overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink transition-[translate,overlay,display] duration-200 ease-out transition-discrete backdrop:bg-black/50 open:translate-y-0 motion-reduce:transition-none starting:open:translate-y-full"
+      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-md translate-y-full overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink transition-[translate,overlay,display] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] transition-discrete backdrop:bg-black/50 backdrop:opacity-0 backdrop:transition-[opacity,overlay,display] backdrop:duration-300 backdrop:transition-discrete open:translate-y-0 open:backdrop:opacity-100 motion-reduce:transition-none starting:open:translate-y-full starting:open:backdrop:opacity-0"
     >
-      <div className="pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+      {/*
+        The sheet stays against the bottom of the screen; its contents are
+        padded past the keyboard instead. Moving the sheet itself leaves it
+        floating with the page showing underneath.
+      */}
+      <div
+        className="pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        style={keyboardCover ? { paddingBottom: keyboardCover + 16 } : undefined}
+      >
+        {children}
+      </div>
     </dialog>
   );
 }

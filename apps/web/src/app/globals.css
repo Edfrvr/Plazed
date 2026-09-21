@@ -68,3 +68,17 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Safari and Chrome paint a yellow block behind anything they filled in for
+ * you. Clipping the background to the text takes it away on iPhone, and the
+ * long transition keeps desktop Chrome from painting it back.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: background-color 100000s ease-in-out 0s;
+}
