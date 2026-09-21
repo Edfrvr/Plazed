@@ -79,7 +79,7 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
           type="button"
           disabled
           aria-label="Continue with Apple"
-          className="flex size-14 items-center justify-center rounded-full border border-line text-ink/30"
+          className="flex size-14 items-center justify-center rounded-full border border-line text-ink"
         >
           <AppleMark className="size-6" />
         </button>
@@ -87,7 +87,7 @@ export function ContactStep({ mode }: { mode: "create" | "login" }) {
           type="button"
           disabled
           aria-label="Continue with Google"
-          className="flex size-14 items-center justify-center rounded-full border border-line text-ink/30"
+          className="flex size-14 items-center justify-center rounded-full border border-line"
         >
           <GoogleMark className="size-6" />
         </button>
