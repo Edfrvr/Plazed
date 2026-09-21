@@ -44,8 +44,10 @@ export function CodeSheet({
   // closed dialog is dropped, while staying in the tap that opened it, which
   // is what phones require before they raise the keyboard.
   useEffect(() => {
-    if (open) queueMicrotask(() => codeRef.current?.focus());
-  }, [open]);
+    if (!open) return;
+    queueMicrotask(() => codeRef.current?.focus());
+    router.prefetch("/signin/name");
+  }, [open, router]);
 
   // Emptying the boxes while the sheet is still sliding away makes them flash,
   // so it waits for the sheet to be gone (its slide is 300ms).
@@ -54,7 +56,7 @@ export function CodeSheet({
     window.setTimeout(() => {
       setCode("");
       setHelpShown(false);
-    }, 300);
+    }, 200);
   }
 
   return (
@@ -102,7 +104,7 @@ export function CodeSheet({
               Enter the 6-digit code we sent to {readable(contact)}.
             </p>
 
-            <label className="relative mt-5 flex gap-2">
+            <label className="relative mt-5 flex gap-2.5">
               <span className="sr-only">6-digit code</span>
               <input
                 type="text"
@@ -118,7 +120,7 @@ export function CodeSheet({
                 <span
                   key={box}
                   aria-hidden
-                  className={`flex h-14 flex-1 items-center justify-center rounded-xl text-2xl font-semibold ${
+                  className={`flex h-16 flex-1 items-center justify-center rounded-2xl text-3xl font-semibold ${
                     box === code.length ? "bg-cream ring-2 ring-brand" : "bg-cream"
                   }`}
                 >

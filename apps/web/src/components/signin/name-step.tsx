@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpSheet } from "./help-sheet";
 import { SetupButton, SetupStep, fieldClass } from "./setup-step";
@@ -10,6 +10,8 @@ export function NameStep() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [helpShown, setHelpShown] = useState(false);
+
+  useEffect(() => router.prefetch("/signin/birthday"), [router]);
 
   return (
     <>

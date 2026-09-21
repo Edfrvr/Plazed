@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpSheet } from "./help-sheet";
 import { TermsSheet } from "./terms-sheet";
@@ -19,6 +19,8 @@ export function BirthdayStep() {
   const [birthday, setBirthday] = useState("");
   const [helpShown, setHelpShown] = useState(false);
   const [termsShown, setTermsShown] = useState(false);
+
+  useEffect(() => router.prefetch("/"), [router]);
 
   return (
     <>

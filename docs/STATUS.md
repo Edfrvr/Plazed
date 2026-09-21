@@ -81,6 +81,7 @@ Edward's reference (a red welcome screen with artwork, one large line and two bu
 - **Account setup**, in Edward's order (2026-09-21), one route each: **name** (`/signin/name`), **birthday** (`/signin/birthday`, the phone's own date wheel), then the **terms sheet** slides up and Accept and continue opens the app. They share one shell (`src/components/signin/setup-step.tsx`) and a question mark that opens Get help.
 - **Checked** by driving the whole flow in Chrome at phone size: number, code, name, birthday, terms, into the Feed.
 - **Usernames are for businesses only** (D17, Edward 2026-09-21). Creating a business inside the app, where the business name and `@username` are chosen, is a later piece of work.
+- **Keyboard** (Edward, 2026-09-21): every sheet lifts itself above the phone's keyboard, measured from `window.visualViewport`, because iPhone leaves the page at full height when the keyboard opens and a bottom sheet ends up behind it (`src/components/sheet.tsx`). Sheets now slide in 200ms rather than 300, and each step prefetches the next so tapping moves at once.
 - **Still needed:** what happens once six digits are in (there is no account to check it against yet) (the code screen and the rest of the flow, from Edward), where the email is asked for, and real Privacy Policy and Terms pages (their names are on the screen but they are not links yet). Identity is D16 (phone number, plus an email for receipts), when to ask is D15, and how the code is sent is O1.
 
 ## Next chat: start here
