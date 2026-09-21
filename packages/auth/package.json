@@ -7,11 +7,13 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:request-code": "node --env-file=../../apps/web/.env.local scripts/test-request-code.mjs"
   },
   "dependencies": {
     "@plazed/core": "*",
-    "@plazed/db": "*"
+    "@plazed/db": "*",
+    "@plazed/notify": "*"
   },
   "devDependencies": {
     "@types/node": "^24",

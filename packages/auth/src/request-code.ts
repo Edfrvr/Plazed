@@ -9,17 +9,20 @@ import {
 import {
   countCodesForIpSince,
   countCodesSince,
+  discardCode,
   hashCode,
   lastCodeAt,
   saveCode,
   type Channel,
 } from "@plazed/db";
+import { signInCodeMessage, smsSender, type SmsSender } from "@plazed/notify";
 
 export type RequestCodeResult =
   | { ok: true; expiresAt: Date; resendAfterMs: number }
   | { ok: false; reason: "bad-number" }
   | { ok: false; reason: "wait"; waitMs: number }
-  | { ok: false; reason: "too-many" };
+  | { ok: false; reason: "too-many" }
+  | { ok: false; reason: "send-failed"; retryable: boolean };
 
 /**
  * Asks for a code for one number.
@@ -33,6 +36,8 @@ export async function requestCode(input: {
   phone: string;
   ip: string | null;
   channel: Channel;
+  /** Passed in by tests. Left out, the provider is chosen from the environment. */
+  send?: SmsSender;
 }): Promise<RequestCodeResult> {
   if (!isE164(input.phone)) return { ok: false, reason: "bad-number" };
 
@@ -57,7 +62,11 @@ export async function requestCode(input: {
 
   const code = newCode();
   const expiresAt = new Date(Date.now() + CODE_LIFETIME_MS);
-  await saveCode({
+
+  // Stored before it is sent, so a message that goes out always has something
+  // behind it to check against. The other order would let a customer hold a code
+  // the database has never heard of.
+  const id = await saveCode({
     phone: input.phone,
     codeHash: hashCode(code),
     channel: input.channel,
@@ -65,12 +74,26 @@ export async function requestCode(input: {
     requestIp: input.ip,
   });
 
-  // Sending it is O1 (WhatsApp first, SMS as the fallback), which is not built.
-  // Until it is, the code appears in the terminal running the app so the flow
-  // can be walked through. It is written here, once, rather than handed back to
-  // the caller, so there is no way for it to end up in an HTTP response.
-  if (process.env.NODE_ENV !== "production") {
-    process.stdout.write(`\n  Sign-in code for ${input.phone}: ${code}\n\n`);
+  /**
+   * The code never leaves this function. It goes to the phone, and only an HMAC
+   * of it is in the database, so there is no path by which it can reach an HTTP
+   * response, a log or the caller.
+   */
+  const send = input.send ?? smsSender();
+  const sent = await send(input.phone, signInCodeMessage(code));
+
+  if (!sent.ok) {
+    /**
+     * Only thrown away when the provider is certain it sent nothing. After a
+     * timeout the message may well be on its way, so the row stays and the code
+     * keeps working for whoever is holding it. The customer is told to wait for
+     * it rather than being handed a fresh one that invalidates nothing.
+     */
+    if (sent.delivered === "no") {
+      await discardCode(id);
+      return { ok: false, reason: "send-failed", retryable: true };
+    }
+    return { ok: false, reason: "send-failed", retryable: false };
   }
 
   return { ok: true, expiresAt, resendAfterMs: RESEND_WAIT_MS };

@@ -13,6 +13,7 @@ export {
   countAttempt,
   countCodesForIpSince,
   countCodesSince,
+  discardCode,
   lastCodeAt,
   newestCode,
   saveCode,

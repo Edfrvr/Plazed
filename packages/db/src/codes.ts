@@ -12,18 +12,38 @@ export type StoredCode = {
 
 type Row = { id: string; code_hash: string; expires_at: Date; attempts: number };
 
+/** Returns the new row's id, so a code that could not be sent can be thrown away. */
 export async function saveCode(input: {
   phone: string;
   codeHash: string;
   channel: Channel;
   expiresAt: Date;
   requestIp: string | null;
-}): Promise<void> {
+}): Promise<string> {
+  const id = newId();
   await write(
     `insert into verification_codes (id, phone, code_hash, channel, expires_at, request_ip)
      values ($1, $2, $3, $4, $5, $6)`,
-    [newId(), input.phone, input.codeHash, input.channel, input.expiresAt, input.requestIp],
+    [id, input.phone, input.codeHash, input.channel, input.expiresAt, input.requestIp],
   );
+  return id;
+}
+
+/**
+ * Removes a code whose message was refused before it went anywhere.
+ *
+ * Deleted rather than expired, because the row is also what the resend wait and
+ * the hourly limits are counted from. Left in place, a network that refused to
+ * carry the message would lock the customer out of trying again for a minute,
+ * and five refusals would lock them out for an hour, for messages that never
+ * existed and cost nothing.
+ *
+ * Only ever called when the provider is certain nothing was sent. A message that
+ * may have been delivered keeps its row, so a code the customer is holding still
+ * works.
+ */
+export async function discardCode(id: string): Promise<void> {
+  await write("delete from verification_codes where id = $1 and consumed_at is null", [id]);
 }
 
 /**

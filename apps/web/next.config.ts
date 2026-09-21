@@ -12,7 +12,10 @@ const nextConfig: NextConfig = {
   // which is why a laptop build passes. That detection depends on how the links
   // resolve and it does not happen on Vercel, so they are named here instead of
   // relied upon.
-  transpilePackages: ["@plazed/core", "@plazed/db", "@plazed/auth"],
+  // Every workspace package that ends up inside the bundle, including ones only
+  // reached through another package: @plazed/notify arrives through @plazed/auth
+  // and still has to be compiled.
+  transpilePackages: ["@plazed/core", "@plazed/db", "@plazed/auth", "@plazed/notify"],
 };
 
 export default nextConfig;
