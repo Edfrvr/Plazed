@@ -2,8 +2,8 @@ import { BusinessRail } from "@/components/feed/business-rail";
 import { PostCard } from "@/components/feed/post-card";
 import { getFeed } from "@/data/feed";
 
-export default function FeedPage() {
-  const items = getFeed();
+export default async function FeedPage() {
+  const items = await getFeed();
   const firstPostId = items.find((item) => item.kind === "post")?.id;
 
   return (

@@ -1,57 +1,32 @@
-import type { Money } from "@/lib/money";
+/**
+ * The shapes the screens draw.
+ *
+ * They come from `@plazed/db` now rather than being declared here, because the
+ * catalogue lives in Postgres (P12) and the phone app will read the same shapes
+ * (P9). Re-exported so no component had to change when the data moved.
+ */
+export type {
+  Business,
+  BusinessKind,
+  Dish,
+  Image,
+  MenuSection,
+  Post,
+} from "@plazed/db";
 
-export type Image = {
-  src: string;
-  alt: string;
-};
-
-export type Business = {
-  id: string;
-  username: string;
-  name: string;
-  area: string;
-  cover: Image;
-  deliveryFee: Money;
-  /** Minutes from order to arrival. */
-  deliveryTime: { min: number; max: number };
-  joinedAt: string;
-};
-
-export type Post = {
-  id: string;
-  businessId: string;
-  image: Image;
-  caption: string;
-  createdAt: string;
-};
+import type { Business, Post } from "@plazed/db";
 
 /**
  * A business the customer added to Favourites. `lastVisitedAt` is the most
  * recent visit of any kind: an order, adding the business, or opening its page.
+ *
+ * Still keyed by username rather than id: favourites are not in the database
+ * yet, and a username survives the ids changing (P12) while a hand-written id
+ * does not.
  */
 export type Favourite = {
-  businessId: string;
+  username: string;
   lastVisitedAt: string;
-};
-
-/**
- * One item on a business's menu. `category` is the heading it sits under;
- * the order dishes appear in `menu.ts` is the order they are shown.
- */
-export type Dish = {
-  id: string;
-  businessId: string;
-  category: string;
-  name: string;
-  description: string;
-  price: Money;
-  image: Image;
-};
-
-/** A menu grouped into its categories, in the order they should be shown. */
-export type MenuSection = {
-  category: string;
-  dishes: Dish[];
 };
 
 export type FeedItem =

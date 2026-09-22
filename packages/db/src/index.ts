@@ -1,4 +1,19 @@
 export { close, read, transaction, write } from "./client.ts";
+export {
+  businessByUsername,
+  dishesFor,
+  menuFor,
+  postsFor,
+  publishedBusinesses,
+  publishedUsernames,
+  recentPosts,
+  type Business,
+  type BusinessKind,
+  type Dish,
+  type Image,
+  type MenuSection,
+  type Post,
+} from "./businesses.ts";
 export { hashCode, hashToken, sameHash } from "./hash.ts";
 export {
   createAccount,

@@ -1,5 +1,11 @@
 export { deliveryOutcome, type DeliveryOutcome } from "./delivery.ts";
 export { newId } from "./id.ts";
+export {
+  MINOR_UNIT_DIGITS,
+  isCurrencyCode,
+  type CurrencyCode,
+  type Money,
+} from "./money.ts";
 export { toE164, isE164, readablePhone } from "./phone.ts";
 export {
   CODE_LENGTH,

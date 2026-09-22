@@ -167,6 +167,42 @@ Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders nee
 **Cost then:** a rewrite. Sequential IDs collide the moment two databases both hand out number 5, and there is no safe way to renumber records that payment providers and customers already hold.
 **Guard now:** UUIDv7 on the very first table, generated in our code rather than by Postgres, so nothing ever depends on the database being the one to hand out an ID. No `serial` or `bigserial` column anywhere.
 
+### P11. One business core, one body per kind of business
+**Decided** (Edward, 2026-09-22). Plazed is not only food: it replaces the website for small businesses generally, and a tailor, a pharmacy and a waakye joint are not the same shape. Raised by Edward: the username and business name are common to all, but the page after that depends on what the business is.
+
+**Food only is built. One seam goes in now.**
+- **Shared by every business, whatever it sells:** owner, name, `@username`, area, cover photo, description, whether it delivers and for how much, open or closed, draft or published, its posts. One table, one setup flow, one page shell.
+- **Per kind:** food has categories, dishes and prices in their own tables, its own setup step and its own page body. A tailor would get a `services` table, step and body **beside** the food ones, never instead of them.
+- **`kind` exists from the first migration**, set to `food` for everything. It decides only two things: which setup step follows the common ones, and which body renders. A business cannot invent one.
+
+**`kind` and `category` are different things**, and merging them is the trap. `kind` is structural, a short list we control, and drives layout. `category` is what the business calls itself ("Chop bar", "Tailor", "Pharmacy"), and drives search and browsing. Confuse them and you get either a layout per cuisine, or a search that cannot tell a barber from a bakery.
+
+**Delivery is a capability, not a kind.** A boutique delivers, a barber does not. So it belongs to the business, not to the food module.
+- **Good:** food gets a screen built for food rather than a generic one, which is the whole reason to use Plazed instead of a website. The shell, posts, sign-in, favourites and sharing are written once.
+- **Bad:** each new kind is real work rather than configuration, and the Feed card will need a variant per kind, since "GH₵16, 30 to 40 min" means nothing for a tailor.
+- **Rejected: a generic system of flexible fields with the page driven by configuration.** That builds a website builder instead of Plazed, makes every screen handle every shape, and makes food worse because nothing about it is specific.
+
+**Door:** two way for adding kinds, one way for the split itself.
+**Trigger:** the first business that is not food.
+**Cost then:** a new table, setup step, page body and Feed variant. Days. Without `kind` and a genuinely shared shell it is instead a rewrite of the business page plus a migration guessing what every existing row is.
+**Guard now:** `kind` on the first migration with a check constraint, so the list stays ours; nothing food-specific on the `businesses` table; delivery modelled as a capability; the page already splits into `business-cover.tsx` (shared) and a body, which is why this costs almost nothing today.
+
+### P12. The catalogue lives in Postgres, and business pages stay static
+**Decided** (Edward, 2026-09-22). Businesses, posts and menus move out of TypeScript files into the database, because "create a business" is meaningless while businesses are hand-typed objects.
+
+**Business pages keep prerendering to static HTML and regenerate when their business edits.** Reading from the database happens at build, and an edit revalidates that one page.
+- **Good:** `plazed.store/@kofisgrill` stays instant HTML on a cheap phone over slow 3G, which is what D8 and O6 are for. Shared business links are the product, so this is the one page that must not get slower.
+- **Bad:** the build now needs the database, so a database outage breaks a deploy. Editing costs a page rebuild rather than being instantly live. More moving parts than rendering per request.
+- **Rejected: render every business page per request.** Simpler, and it trades away the only thing Plazed cannot afford to be slow at.
+- **Not adopted: Next.js 16 Cache Components** (`cacheComponents: true`, with `use cache` and `cacheLife`). It is opt-in, it replaces the route segment configs this app already uses, and its own documentation treats adoption as a guided migration. Worth revisiting on its own, not folded into this.
+
+**Ids change.** The seeded `b01` and `d101` become UUIDv7 (P3). Usernames do not change, so no link breaks. An order saved in a browser holds a business id, so a saved order from before this is dropped rather than shown against a business that no longer exists.
+
+**Door:** one way on the data model, two way on the rendering.
+**Trigger:** when a business edits its own menu and expects to see it live; when the number of businesses makes building every page at once too slow.
+**Cost then:** switching rendering later is a page-level change, not a rewrite, which is why this half is cheap.
+**Guard now:** reads go through `@plazed/db` like everything else (P5), so nothing in a component knows where a menu came from; money stays integer minor units (D7); ids are UUIDv7 generated in our code (P3).
+
 ## Proposed (recommended, needs a yes)
 
 ### P10. Customers with public profiles: this reverses D17, and the `@name` namespace is the problem

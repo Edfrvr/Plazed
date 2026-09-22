@@ -1,48 +1,44 @@
-import { dishes } from "./menu";
-import { businesses, favourites, posts } from "./seed";
-import type { Business, Dish, MenuSection, Post } from "./types";
+import {
+  businessByUsername,
+  dishesFor,
+  menuFor,
+  postsFor,
+  publishedUsernames,
+  type Business,
+  type Dish,
+  type MenuSection,
+  type Post,
+} from "@plazed/db";
 
-/** Usernames are compared without case (decision D8). */
-export function getBusinessByUsername(username: string): Business | undefined {
-  const wanted = username.toLowerCase();
-  return businesses.find((b) => b.username.toLowerCase() === wanted);
+/**
+ * The catalogue, read from Postgres (P12).
+ *
+ * These are thin on purpose: the queries live in `@plazed/db` so that nothing in
+ * a screen knows where a menu came from, and so the phone app can read the same
+ * data without going through Next.js (P2).
+ */
+
+/** Usernames are compared without case (D8). */
+export function getBusinessByUsername(username: string): Promise<Business | null> {
+  return businessByUsername(username);
 }
 
-export function getEveryUsername(): string[] {
-  return businesses.map((b) => b.username);
+/** Every business that gets its own prerendered page (P12). */
+export function getEveryUsername(): Promise<string[]> {
+  return publishedUsernames();
 }
 
-/** The menu grouped into categories, in the order the dishes are listed. */
-export function getMenu(businessId: string): MenuSection[] {
-  const sections: MenuSection[] = [];
-  const byCategory = new Map<string, Dish[]>();
-
-  for (const dish of dishes) {
-    if (dish.businessId !== businessId) continue;
-    let group = byCategory.get(dish.category);
-    if (!group) {
-      group = [];
-      byCategory.set(dish.category, group);
-      sections.push({ category: dish.category, dishes: group });
-    }
-    group.push(dish);
-  }
-
-  return sections;
+/** The menu grouped into categories, in the order the business chose. */
+export function getMenu(businessId: string): Promise<MenuSection[]> {
+  return menuFor(businessId);
 }
 
 /** Every dish that business sells, for pricing an order. */
-export function getMenuDishes(businessId: string): Dish[] {
-  return dishes.filter((dish) => dish.businessId === businessId);
+export function getMenuDishes(businessId: string): Promise<Dish[]> {
+  return dishesFor(businessId);
 }
 
 /** That business's Feed posts, newest first. */
-export function getPostsByBusiness(businessId: string): Post[] {
-  return posts
-    .filter((post) => post.businessId === businessId)
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-}
-
-export function isFavourite(businessId: string): boolean {
-  return favourites.some((f) => f.businessId === businessId);
+export function getPostsByBusiness(businessId: string): Promise<Post[]> {
+  return postsFor(businessId);
 }

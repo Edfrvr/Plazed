@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Favourites" };
 
 const EAGER_ROWS = 4;
 
-export default function FavouritesPage() {
-  const businesses = getFavourites();
+export default async function FavouritesPage() {
+  const businesses = await getFavourites();
 
   if (businesses.length === 0) {
     return (

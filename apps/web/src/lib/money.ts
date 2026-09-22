@@ -1,16 +1,11 @@
 // Money is always an integer in the currency's smallest unit (decision D7).
-export type CurrencyCode = "GHS" | "NGN" | "XOF";
+//
+// The shape moved to @plazed/core, because the database produces it and the
+// phone app will consume it. Formatting is a screen concern and stays here.
+// Re-exported so nothing that already imports it has to change.
+import { MINOR_UNIT_DIGITS, type CurrencyCode, type Money } from "@plazed/core";
 
-export type Money = {
-  amount: number;
-  currency: CurrencyCode;
-};
-
-const MINOR_UNIT_DIGITS: Record<CurrencyCode, number> = {
-  GHS: 2,
-  NGN: 2,
-  XOF: 0,
-};
+export type { CurrencyCode, Money };
 
 const formatters = new Map<string, Intl.NumberFormat>();
 

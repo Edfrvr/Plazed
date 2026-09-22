@@ -3,7 +3,17 @@
 // statically rendered, hydration matches, and two open tabs agree.
 import { addToOrder, parseOrder, setQuantity, type Order } from "./cart";
 
-const STORAGE_KEY = "plazed.order";
+/**
+ * The key carries a version because a saved order holds a business id, and those
+ * ids changed when the catalogue moved into Postgres (P12): the hand-written
+ * `b01` became a UUIDv7. An order saved before that points at a business that no
+ * longer exists, which would have offered to "start a new order with" a business
+ * nothing can name. Changing the key drops those orders instead, which is the
+ * right outcome for a handful of pre-launch baskets.
+ *
+ * Bump it again whenever the saved shape stops meaning what it used to.
+ */
+const STORAGE_KEY = "plazed.order.v2";
 
 let snapshot: Order | null = null;
 let loaded = false;

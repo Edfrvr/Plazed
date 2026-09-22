@@ -9,7 +9,7 @@ type Props = { params: Promise<{ handle: string }> };
 async function businessFrom(params: Props["params"]) {
   const { handle } = await params;
   const username = usernameFrom(handle);
-  return username ? getBusinessByUsername(username) : undefined;
+  return username ? await getBusinessByUsername(username) : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -21,7 +21,7 @@ export default async function BusinessPostsPage({ params }: Props) {
   const business = await businessFrom(params);
   if (!business) notFound();
 
-  const posts = getPostsByBusiness(business.id);
+  const posts = await getPostsByBusiness(business.id);
 
   if (posts.length === 0) {
     return (
