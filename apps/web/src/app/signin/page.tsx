@@ -23,7 +23,7 @@ export default function SignInPage() {
 
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-10">
         <h1 className="rise order-last text-center text-[2.4rem] leading-[1.06] font-bold tracking-tight">
-          Order from your favourite businesses in one app
+          The ordering app for the rest of us
         </h1>
         <Image
           src="/brand/icon.svg"
