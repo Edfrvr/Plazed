@@ -79,6 +79,28 @@ check("one recipient, as an array", Array.isArray(sent.recipients) && sent.recip
 check("the message is the body", sent.message, message);
 say();
 
+say("Asking Arkesel to report back");
+answer = () => ({ status: 200, body: '{"status":"success","data":[{"id":"cb"}]}' });
+const withCallback = arkeselSender({
+  apiKey: "test-key",
+  senderId: "Plazed",
+  endpoint,
+  callbackUrl: "https://plazed.store/v1/sms/delivery/secret",
+});
+await withCallback(to, message);
+check(
+  "the callback url goes with the message",
+  JSON.parse(lastRequest.body).callback_url,
+  "https://plazed.store/v1/sms/delivery/secret",
+);
+await send(to, message);
+check(
+  "and is left out entirely when there is nowhere to report to",
+  "callback_url" in JSON.parse(lastRequest.body),
+  false,
+);
+say();
+
 say("Their other documented success shape, where data is an object");
 answer = () => ({ status: 200, body: '{"status":"success","data":{"id":"xyz"}}' });
 result = await send(to, message);

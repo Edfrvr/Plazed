@@ -20,9 +20,17 @@ const TIMEOUT_MS = 10_000;
 /** Ghana's networks cap an alphanumeric sender ID at 11 characters. */
 const MAX_SENDER_ID = 11;
 
+export const ARKESEL = "arkesel";
+
 export function arkeselSender(config: {
   apiKey: string;
   senderId: string;
+  /**
+   * Where Arkesel should report what happened to the message. Without it we
+   * only ever learn that they accepted one, which is not the same as a phone
+   * receiving it, and is how a 30 minute delivery went unnoticed.
+   */
+  callbackUrl?: string;
   /** Pointed at a local server by the tests. Never set in the app. */
   endpoint?: string;
 }): SmsSender {
@@ -41,7 +49,12 @@ export function arkeselSender(config: {
       response = await fetch(endpoint, {
         method: "POST",
         headers: { "api-key": config.apiKey, "content-type": "application/json" },
-        body: JSON.stringify({ sender: senderId, message, recipients: [to] }),
+        body: JSON.stringify({
+          sender: senderId,
+          message,
+          recipients: [to],
+          ...(config.callbackUrl ? { callback_url: config.callbackUrl } : {}),
+        }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {

@@ -30,6 +30,78 @@ export async function saveCode(input: {
 }
 
 /**
+ * Remembers which message carried this code, so it can be asked about later.
+ *
+ * Without this there is no handle on a message at all: the provider's API only
+ * answers questions about an id it gave us, so throwing the id away means a
+ * slow or missing code can never be investigated, only guessed at.
+ */
+export async function setCodeMessage(input: {
+  id: string;
+  provider: string;
+  messageId: string | null;
+}): Promise<void> {
+  await write(
+    `update verification_codes
+     set provider = $2, provider_message_id = $3
+     where id = $1`,
+    [input.id, input.provider, input.messageId],
+  );
+}
+
+export type DeliveryRecord = {
+  id: string;
+  phone: string;
+  /** Whether the code was still usable when the report arrived. */
+  wasLive: boolean;
+};
+
+/**
+ * Writes down what the network said about a message.
+ *
+ * `expire` is decided by the caller from the status, not here: this only stores
+ * facts. When it is set, the code is expired rather than deleted, because the
+ * message was already paid for and the row is what the hourly limits count. A
+ * dead code that cannot be used is the goal, not a missing record.
+ *
+ * Returns null when no row matches, which is normal: a report can arrive for a
+ * code that has since been cleaned up, and a stranger can post a made up id at
+ * the callback. Neither is an error worth shouting about.
+ */
+export async function recordDelivery(input: {
+  messageId: string;
+  status: string;
+  expire: boolean;
+}): Promise<DeliveryRecord | null> {
+  /**
+   * `before` is read in the same statement as the update, so it sees the row as
+   * it was. Asking `returning` for this instead would read the row we just
+   * changed, and after expiring a code it would always say it was already dead,
+   * which is the one thing worth knowing: whether somebody was still waiting.
+   */
+  const rows = await write<{ id: string; phone: string; was_live: boolean }>(
+    `with before as (
+       select id, phone, (consumed_at is null and expires_at > now()) as was_live
+       from verification_codes
+       where provider_message_id = $1
+     ),
+     updated as (
+       update verification_codes
+       set delivery_status = $2,
+           delivery_status_at = now(),
+           expires_at = case when $3 then least(expires_at, now()) else expires_at end
+       where provider_message_id = $1
+       returning id
+     )
+     select before.id, before.phone, before.was_live
+     from before join updated on updated.id = before.id`,
+    [input.messageId, input.status, input.expire],
+  );
+  const row = rows[0];
+  return row ? { id: row.id, phone: row.phone, wasLive: row.was_live } : null;
+}
+
+/**
  * Removes a code whose message was refused before it went anywhere.
  *
  * Deleted rather than expired, because the row is also what the resend wait and

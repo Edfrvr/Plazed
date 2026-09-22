@@ -1,11 +1,34 @@
-import { arkeselSender } from "./arkesel.ts";
+import { ARKESEL, arkeselSender } from "./arkesel.ts";
 import { masked, type SmsResult, type SmsSender } from "./sms.ts";
 import { terminalSender } from "./terminal.ts";
 
 export { signInCodeMessage } from "./sign-in-code.ts";
 export { masked, type Delivered, type SmsResult, type SmsSender } from "./sms.ts";
-export { arkeselSender } from "./arkesel.ts";
+export { ARKESEL, arkeselSender } from "./arkesel.ts";
 export { terminalSender } from "./terminal.ts";
+
+/** Which provider a stored message id belongs to. One today, more later. */
+export const TERMINAL = "terminal";
+
+/**
+ * Where the provider reports what happened to a message.
+ *
+ * The secret is a path segment rather than a query parameter because Arkesel
+ * appends `?sms_id=..&status=..` itself, and a URL that already has a query
+ * string is a good way to find out how a provider joins two of them. Anyone can
+ * reach this URL, so the secret is what stops a stranger marking codes dead.
+ */
+function callbackUrl(): string | undefined {
+  const base = process.env.SMS_CALLBACK_BASE?.trim().replace(/\/+$/, "");
+  const secret = process.env.SMS_CALLBACK_SECRET?.trim();
+  if (!base || !secret) return undefined;
+  return `${base}/v1/sms/delivery/${encodeURIComponent(secret)}`;
+}
+
+/** The provider this copy of the app is using, for recording against a code. */
+export function smsProvider(): string {
+  return process.env.ARKESEL_API_KEY?.trim() ? ARKESEL : TERMINAL;
+}
 
 /** Registered with the networks, so it cannot be changed on a whim. */
 const DEFAULT_SENDER_ID = "Plazed";
@@ -31,7 +54,7 @@ export function smsSender(): SmsSender {
   const senderId = process.env.ARKESEL_SENDER_ID?.trim() || DEFAULT_SENDER_ID;
 
   if (apiKey) {
-    cached = arkeselSender({ apiKey, senderId });
+    cached = arkeselSender({ apiKey, senderId, callbackUrl: callbackUrl() });
   } else if (process.env.NODE_ENV === "production") {
     cached = notConfigured;
   } else {

@@ -13,9 +13,10 @@ import {
   hashCode,
   lastCodeAt,
   saveCode,
+  setCodeMessage,
   type Channel,
 } from "@plazed/db";
-import { signInCodeMessage, smsSender, type SmsSender } from "@plazed/notify";
+import { signInCodeMessage, smsProvider, smsSender, type SmsSender } from "@plazed/notify";
 import { matchTestNumber } from "./test-number.ts";
 
 export type RequestCodeResult =
@@ -101,6 +102,20 @@ export async function requestCode(input: {
    */
   const send = input.send ?? smsSender();
   const sent = await send(input.phone, signInCodeMessage(code));
+
+  if (sent.ok && sent.id) {
+    /**
+     * Kept so this message can be asked about later. Their API only answers
+     * questions about an id it gave us, so without this a slow or missing code
+     * can never be investigated. Deliberately not inside the send: a failure to
+     * write it down must not turn a message that went out into an error.
+     */
+    await setCodeMessage({ id, provider: smsProvider(), messageId: sent.id }).catch((error) => {
+      process.stderr.write(
+        `Could not record the message id for a code: ${error instanceof Error ? error.message : "unknown"}\n`,
+      );
+    });
+  }
 
   if (!sent.ok) {
     /**

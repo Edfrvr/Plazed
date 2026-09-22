@@ -1,3 +1,4 @@
+export { deliveryOutcome, type DeliveryOutcome } from "./delivery.ts";
 export { newId } from "./id.ts";
 export { toE164, isE164, readablePhone } from "./phone.ts";
 export {

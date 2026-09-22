@@ -16,8 +16,11 @@ export {
   discardCode,
   lastCodeAt,
   newestCode,
+  recordDelivery,
   saveCode,
+  setCodeMessage,
   type Channel,
+  type DeliveryRecord,
   type StoredCode,
 } from "./codes.ts";
 export {
