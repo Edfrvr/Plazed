@@ -18,3 +18,12 @@ export {
   newCode,
 } from "./code.ts";
 export { SESSION_COOKIE, SESSION_LIFETIME_MS, newSessionToken } from "./session.ts";
+export {
+  USERNAME_MAX,
+  USERNAME_MIN,
+  isReservedUsername,
+  isUsername,
+  tidyUsername,
+  usernameProblem,
+  type UsernameProblem,
+} from "./username.ts";

@@ -205,7 +205,18 @@ Decided by Edward, 2026-09-21. Everyone gives a phone number, because orders nee
 
 ## Proposed (recommended, needs a yes)
 
-### P10. Customers with public profiles: this reverses D17, and the `@name` namespace is the problem
+### P10. Customers have no username. Settled: D17 stands
+**Decided** (Edward, 2026-09-22): "the customers do not need usernames, we have settled on this."
+
+So `plazed.store/@name` means a business and only ever a business (D8, D17). There is one namespace, businesses own it, and no customer can ever take a name a business wants. Nothing was added to the schema while this was open, so there is nothing to unpick.
+
+**What follows from it, which is why it mattered:**
+- **Customer profiles are not public.** Nothing can point at a person, so there is no page to share and nothing to follow. The `@username` and **followers count** from the Profile header Edward picked on 2026-09-21 are therefore off, and **Share profile** has no target: a customer profile is an account, not a page. Favourites remains the customer-to-business relationship, and followers stay a business-side idea.
+- Anything later that needs to name a person (sharing an order, messaging a business) needs its own way to do it, and it will not be a handle. D17 already said so.
+- The username screen in slice 2 is for businesses only, and it is the one place a handle is claimed.
+
+The thinking that was under this decision is kept below, because the namespace question is the part that would have been expensive and it is worth knowing it was considered.
+
 Raised 2026-09-21. Edward chose a Profile header carrying a photo, an `@username`, a location, a joined date and a **followers** count. D17, decided the same day, says customers have no username precisely so that `plazed.store/@name` keeps meaning "a business" (D8). Its own downside line says: "If customer profiles ever become public, this has to be revisited." This is that moment, so it is written down rather than built quietly.
 
 The Profile screen is built and live with everything that is real today (avatar initials, name, phone, joined date, the two buttons, and the Menu). The three fields below are not invented in the meantime, because the product rule is that everything looks real and a made up handle is the opposite.

@@ -8,8 +8,10 @@ import {
   Menu as MenuIcon,
   Settings,
   ShieldCheck,
+  Store,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "../sheet";
@@ -95,6 +97,20 @@ export function ProfileMenu() {
           </div>
 
           <ul className="mt-5">
+            {/*
+              The one row that goes somewhere. Nobody can order from a shop that
+              cannot be created, so this is the way into the business side (P11).
+            */}
+            <li>
+              <Link
+                href="/business"
+                onClick={() => setOpen(false)}
+                className="flex min-h-14 items-center gap-4 text-[17px]"
+              >
+                <Store aria-hidden className="size-6 text-muted" />
+                My business
+              </Link>
+            </li>
             {ROWS.map((row) => (
               <li key={row.label}>
                 <span className="flex min-h-14 items-center gap-4 text-[17px]">

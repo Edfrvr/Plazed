@@ -90,12 +90,15 @@ export default async function ProfilePage() {
         Joined {joined(account.createdAt)}
       </p>
 
-      <div className="mt-6 flex max-w-md gap-3">
-        <span className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-cream text-[15px] font-semibold">
+      {/*
+        Edit profile alone. Edward's reference had Share beside it, but P10
+        settled that customers have no username, so a customer profile is an
+        account and not a page: there is nothing to send anyone. Share lives on
+        the business page, where there is a real link to share.
+      */}
+      <div className="mt-6 max-w-md">
+        <span className="flex min-h-12 items-center justify-center rounded-full bg-cream text-[15px] font-semibold">
           Edit profile
-        </span>
-        <span className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-cream text-[15px] font-semibold">
-          Share profile
         </span>
       </div>
     </div>

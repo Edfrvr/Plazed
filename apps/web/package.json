@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "check:profile": "node --env-file=.env.local scripts/check-profile.mjs"
+    "check:profile": "node --env-file=.env.local scripts/check-profile.mjs",
+    "check:business": "node --env-file=.env.local scripts/check-business-setup.mjs"
   },
   "dependencies": {
     "@plazed/auth": "*",
+    "@plazed/business": "*",
     "@plazed/core": "*",
     "@plazed/db": "*",
     "lucide-react": "1.47.0",

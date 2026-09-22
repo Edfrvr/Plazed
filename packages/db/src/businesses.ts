@@ -1,5 +1,5 @@
-import { isCurrencyCode, type Money } from "@plazed/core";
-import { read } from "./client.ts";
+import { isCurrencyCode, newId, type Money } from "@plazed/core";
+import { read, write } from "./client.ts";
 
 /**
  * Reading the catalogue: businesses, their posts and their menus (P12).
@@ -259,4 +259,152 @@ export async function recentPosts(limit = 50): Promise<Post[]> {
     [limit],
   );
   return rows.map(toPost);
+}
+
+/**
+ * A business as its owner sees it, which is a different thing from the one a
+ * customer sees.
+ *
+ * Almost everything is allowed to be missing, because a business is filled in
+ * over days and a draft that cannot be saved half-finished is a draft nobody
+ * finishes. `Business` above is the opposite: it only exists when there is
+ * enough to draw. Two honest types rather than one full of maybes.
+ */
+export type OwnedBusiness = {
+  id: string;
+  kind: BusinessKind;
+  username: string;
+  name: string;
+  category: string | null;
+  area: string;
+  description: string | null;
+  cover: Image | null;
+  delivers: boolean;
+  deliveryFee: Money | null;
+  deliveryTime: { min: number; max: number } | null;
+  publishedAt: string | null;
+  createdAt: string;
+};
+
+type OwnedRow = BusinessRow & { published_at: Date | null };
+
+const OWNED_COLUMNS = `id, kind, username, name, category, area, description,
+  cover_image, cover_image_alt, delivers, delivery_fee_minor,
+  delivery_min_minutes, delivery_max_minutes, currency, created_at, published_at`;
+
+function toOwned(row: OwnedRow): OwnedBusiness {
+  const currency = isCurrencyCode(row.currency) ? row.currency : "GHS";
+  return {
+    id: row.id,
+    kind: "food",
+    username: row.username,
+    name: row.name,
+    category: row.category,
+    area: row.area,
+    description: row.description,
+    cover: row.cover_image
+      ? { src: row.cover_image, alt: row.cover_image_alt ?? "" }
+      : null,
+    delivers: row.delivers,
+    deliveryFee:
+      row.delivery_fee_minor === null
+        ? null
+        : { amount: row.delivery_fee_minor, currency },
+    deliveryTime:
+      row.delivery_min_minutes === null || row.delivery_max_minutes === null
+        ? null
+        : { min: row.delivery_min_minutes, max: row.delivery_max_minutes },
+    publishedAt: row.published_at ? row.published_at.toISOString() : null,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+/** Whether a handle is still free. Case does not matter (D8). */
+export async function usernameTaken(username: string): Promise<boolean> {
+  const rows = await read<{ one: number }>(
+    "select 1 as one from businesses where lower(username) = lower($1) limit 1",
+    [username],
+  );
+  return rows.length > 0;
+}
+
+export type CreateBusiness = {
+  ownerAccountId: string;
+  kind: BusinessKind;
+  username: string;
+  name: string;
+  category: string | null;
+  area: string;
+};
+
+export type CreateResult =
+  | { ok: true; business: OwnedBusiness }
+  | { ok: false; reason: "username-taken" };
+
+/**
+ * Creates a business as a draft: `published_at` stays null, so nothing appears
+ * in the Feed until the owner says it is ready (P11).
+ *
+ * The taken check is the insert itself, not a question asked beforehand. Two
+ * people claiming the same handle at the same moment would both be told it was
+ * free, and only the unique index can actually settle it. The index is the rule;
+ * this just reads its answer.
+ */
+export async function createBusiness(input: CreateBusiness): Promise<CreateResult> {
+  try {
+    const rows = await write<OwnedRow>(
+      `insert into businesses (id, owner_account_id, kind, username, name, category, area)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       returning ${OWNED_COLUMNS}`,
+      [
+        newId(),
+        input.ownerAccountId,
+        input.kind,
+        input.username,
+        input.name,
+        input.category,
+        input.area,
+      ],
+    );
+    const row = rows[0];
+    if (!row) throw new Error("Creating a business returned no row.");
+    return { ok: true, business: toOwned(row) };
+  } catch (error) {
+    // 23505 is a unique violation, which here can only be the username index.
+    if (typeof error === "object" && error !== null && "code" in error) {
+      if ((error as { code?: unknown }).code === "23505") {
+        return { ok: false, reason: "username-taken" };
+      }
+    }
+    throw error;
+  }
+}
+
+/** Every business this person owns, newest first. */
+export async function businessesOwnedBy(accountId: string): Promise<OwnedBusiness[]> {
+  const rows = await read<OwnedRow>(
+    `select ${OWNED_COLUMNS} from businesses
+     where owner_account_id = $1 order by created_at desc`,
+    [accountId],
+  );
+  return rows.map(toOwned);
+}
+
+/**
+ * One business, but only if this person owns it.
+ *
+ * The owner is part of the query rather than checked afterwards, so there is no
+ * version of this that reads somebody else's business and forgets to compare.
+ */
+export async function ownedBusiness(
+  accountId: string,
+  username: string,
+): Promise<OwnedBusiness | null> {
+  const rows = await read<OwnedRow>(
+    `select ${OWNED_COLUMNS} from businesses
+     where owner_account_id = $1 and lower(username) = lower($2)`,
+    [accountId, username],
+  );
+  const row = rows[0];
+  return row ? toOwned(row) : null;
 }
